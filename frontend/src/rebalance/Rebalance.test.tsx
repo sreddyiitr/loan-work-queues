@@ -31,6 +31,7 @@ function open(user: string, answers: Record<string, unknown> = {}) {
   const api = fakeApi({
     'GET /queues': QUEUES,
     'GET /rebalance-audit-logs': [],
+    'GET /skill-relaxation-policies': [],
     // Between preview and run an agent took two items
     'POST /queues/rebalance': ({ body }: SentRequest) =>
       (body as { dryRun: boolean }).dryRun ? result(20, true) : result(18, false),

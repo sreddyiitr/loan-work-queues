@@ -112,3 +112,15 @@ export interface RebalanceLogEntry {
   notes: string | null;
   createdAt: string;
 }
+
+export interface PolicyInput {
+  sourceQueueId: string;
+  fallbackQueueId: string;
+  allowedGeographies: string[];
+  triggerDepthThreshold: number;
+  active: boolean;
+}
+
+export interface Policy extends PolicyInput {
+  id: string;
+}
