@@ -1,0 +1,16 @@
+/** The constitution's vocabulary (section 4). */
+export const GEOGRAPHIES = ['US_CENTRAL', 'US_EAST', 'US_WEST', 'LATAM_NEARSHORE', 'APAC_OPS'];
+
+export const SKILLS = [
+  'PROOF_OF_INCOME',
+  'PROOF_OF_RESIDENCE',
+  'GAP_STIP',
+  'ID_VERIFICATION',
+  'OUTBOUND_CALL',
+  'FRAUD_INVESTIGATION',
+  'CLEAN_FUNDING',
+  'GENERAL_OPS',
+  'STIPULATIONS_GENERALIST',
+];
+
+export const QUEUE_TYPES = ['SPECIALIST', 'GENERALIST', 'FRAUD', 'UNFUNDED', 'EXCEPTION', 'STANDARD'];
