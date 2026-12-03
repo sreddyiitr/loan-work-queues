@@ -1,9 +1,34 @@
+# Build output and test reports
 target/
-node_modules/
 dist/
 coverage/
-.idea/
-.vscode/
-.DS_Store
+
+# Dependencies (package-lock.json is committed)
+node_modules/
+
+# Logs, including JVM crash logs
+*.log
+
+# Local settings and secrets
 .env
+.env.*
+!.env.example
+*.local
 .claude/settings.local.json
+
+# Editors
+.idea/
+*.iml
+.vscode/
+.classpath
+.factorypath
+.project
+.settings/
+
+# macOS
+.DS_Store
+
+# Recorded demo video and its parts
+demo/output/
+# Your own voice recording: private, never commit
+demo/my-voice/
