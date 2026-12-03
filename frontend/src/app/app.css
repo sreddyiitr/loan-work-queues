@@ -71,3 +71,13 @@
   display: flex;
   gap: 0.5rem;
 }
+.qa-group {
+  border-left: 4px solid #3d5a80;
+  display: grid;
+  gap: 0.5rem;
+}
+.qa-condition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
