@@ -81,3 +81,16 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+.qa-plain {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.qa-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.qa-facts dd {
+  margin: 0;
+}
