@@ -10,9 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AssignmentService {
 
     private final AssignmentRepository assignments;
+    private final RoutingService routing;
 
-    public AssignmentService(AssignmentRepository assignments) {
+    public AssignmentService(AssignmentRepository assignments, RoutingService routing) {
         this.assignments = assignments;
+        this.routing = routing;
     }
 
     @Transactional
@@ -40,7 +42,9 @@ public class AssignmentService {
     }
 
     private void applyToReady(ActiveAssignment current, RoutingDecision decision) {
-        if (!current.queueId().equals(decision.queue().id())) {
+        boolean stays = current.queueId().equals(decision.queue().id())
+                || current.rebalanced() && routing.mayStay(current.queueId(), decision.queue());
+        if (!stays) {
             assignments.moveToReady(current.id(), decision.queue().id(), decision.ruleId());
         } else if (!Objects.equals(current.ruleId(), decision.ruleId())) {
             assignments.updateRule(current.id(), decision.ruleId());

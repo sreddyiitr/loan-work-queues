@@ -76,6 +76,8 @@ class QueueApiIT {
                 body("OUTBOUND_CALL_QUEUE", "SPECIALIST", 10, "\"OUTBOUND_CALL\"", "\"relaxable\":true,"), 409);
         call(HttpMethod.PUT, url("DEFAULT_EXCEPTION_QUEUE"),
                 body("DEFAULT_EXCEPTION_QUEUE", "EXCEPTION", 10, "", "\"status\":\"INACTIVE\","), 409);
+        call(HttpMethod.PUT, url("GENERAL_STIPULATIONS_QUEUE"),
+                body("GENERAL_STIPULATIONS_QUEUE", "GENERALIST", 80, "\"PROOF_OF_INCOME\"", ""), 409);
         call(HttpMethod.PUT, url("APPROVED_QUEUE"), body("RENAMED", "STANDARD", 10, "", ""), 409);
         call(HttpMethod.DELETE, url("APPROVED_QUEUE"), null, 409);
         call(HttpMethod.POST, QUEUES, "{}", 400);

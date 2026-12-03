@@ -20,13 +20,16 @@ public class QueueService {
     private static final Set<String> TYPES =
             Set.of("SPECIALIST", "GENERALIST", "FRAUD", "UNFUNDED", "EXCEPTION", "STANDARD");
     private static final Set<String> SKILLS = Set.of("PROOF_OF_INCOME", "PROOF_OF_RESIDENCE", "GAP_STIP",
-            "ID_VERIFICATION", "OUTBOUND_CALL", "FRAUD_INVESTIGATION", "CLEAN_FUNDING", "GENERAL_OPS");
-    private static final Set<String> GEOGRAPHIES =
+            "ID_VERIFICATION", "OUTBOUND_CALL", "FRAUD_INVESTIGATION", "CLEAN_FUNDING", "GENERAL_OPS",
+            "STIPULATIONS_GENERALIST");
+    public static final Set<String> GEOGRAPHIES =
             Set.of("US_CENTRAL", "US_EAST", "US_WEST", "LATAM_NEARSHORE", "APAC_OPS");
-    /** Routing treats a queue as restricted because of these skills, so they must never be removed. */
+    private static final Set<String> NEVER_RELAXED = Set.of("FRAUD_INVESTIGATION", "OUTBOUND_CALL");
+    /** Routing and relaxation depend on these queues requiring these skills, so they must never be removed. */
     private static final Map<String, String> MANDATORY_SKILL = Map.of(
             "FRAUD_SPECIALIST_QUEUE", "FRAUD_INVESTIGATION",
-            "OUTBOUND_CALL_QUEUE", "OUTBOUND_CALL");
+            "OUTBOUND_CALL_QUEUE", "OUTBOUND_CALL",
+            "GENERAL_STIPULATIONS_QUEUE", "STIPULATIONS_GENERALIST");
 
     private final QueueAdminRepository queues;
     private final AgentRepository agents;
@@ -102,7 +105,7 @@ public class QueueService {
     }
 
     private static void guardRelaxable(QueueRequest request) {
-        guard(!request.relaxable() || MANDATORY_SKILL.values().stream().noneMatch(request.requiredSkills()::contains),
+        guard(!request.relaxable() || NEVER_RELAXED.stream().noneMatch(request.requiredSkills()::contains),
                 "Fraud and outbound-call queues cannot be relaxable");
     }
 

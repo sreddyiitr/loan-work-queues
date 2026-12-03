@@ -66,6 +66,23 @@ class RoutingServiceTest {
         }
     }
 
+    @Test
+    void rebalancedWorkMayStayOnlyInAnOpenQueueThatProtectsIt() {
+        WorkQueue target = queue(true, "GAP_STIP");
+        WorkQueue fraud = queue(true, "FRAUD_INVESTIGATION");
+        assertThat(mayStay(queue(true), target)).isTrue();
+        assertThat(mayStay(queue(false), target)).isFalse();
+        assertThat(mayStay(queue(true), fraud)).isFalse();
+        assertThat(mayStay(queue(true, "FRAUD_INVESTIGATION", "GAP_STIP"), fraud)).isTrue();
+        assertThat(mayStay(new WorkQueue(UUID.randomUUID(), "wide", true, Set.of("FRAUD_INVESTIGATION"),
+                Set.of("US_EAST", "APAC_OPS")), fraud)).isFalse();
+    }
+
+    private boolean mayStay(WorkQueue current, WorkQueue target) {
+        when(queues.get(current.id())).thenReturn(current);
+        return service.mayStay(current.id(), target);
+    }
+
     private RoutingDecision route(String status) {
         return service.route(new ApplicationFacts("TX", status, List.of(), null, "US"));
     }

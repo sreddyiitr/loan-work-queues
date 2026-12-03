@@ -14,6 +14,12 @@ public record WorkQueue(
         return requiredSkills.stream().anyMatch(RESTRICTED_SKILLS::contains);
     }
 
+    /** Every agent who may work this queue may also work the other one. */
+    public boolean isAtLeastAsStrictAs(WorkQueue other) {
+        return requiredSkills.containsAll(other.requiredSkills)
+                && other.allowedGeographies.containsAll(allowedGeographies);
+    }
+
     public boolean accepts(Set<String> agentSkills, String agentGeography) {
         return agentSkills.containsAll(requiredSkills) && allowedGeographies.contains(agentGeography);
     }

@@ -7,6 +7,7 @@ import com.loanqueues.orchestrator.rules.RuleEngine;
 import com.loanqueues.orchestrator.rules.RuleResult;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /** Decides where an application belongs. Changes nothing. */
@@ -31,6 +32,15 @@ public class RoutingService {
     public RoutingOutcome evaluate(List<RoutingRule> rules, ApplicationFacts facts) {
         RuleResult result = RuleEngine.evaluate(rules, facts, Instant.now());
         return new RoutingOutcome(result.match().map(this::decide).orElseGet(this::fallback), result);
+    }
+
+    /**
+     * Whether rebalanced work with unchanged data may stay where it is instead of going to {@code target}
+     * (003 FR-15, FR-16). Work that a rule change made fraud or outbound-call work may not (003 FR-17).
+     */
+    public boolean mayStay(UUID currentQueueId, WorkQueue target) {
+        WorkQueue current = queues.get(currentQueueId);
+        return current.available() && (!target.isRestricted() || current.isAtLeastAsStrictAs(target));
     }
 
     private RoutingDecision decide(RoutingRule rule) {

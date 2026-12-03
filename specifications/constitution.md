@@ -1,6 +1,6 @@
 # Constitution: Auto Loan Queue & Rule Management System
 
-Version 1.1.0 | Ratified 2026-12-02 | 1.1.0: added skill `GENERAL_OPS` | Source: `my_spec.md`
+Version 1.2.0 | Ratified 2026-12-02 | 1.1.0: added skill `GENERAL_OPS` | 1.2.0: added skill `STIPULATIONS_GENERALIST` | Source: `my_spec.md`
 
 Every spec, plan, task and code change must comply. MUST is non-negotiable. Where this file and `my_spec.md` conflict, this file wins.
 
@@ -67,7 +67,7 @@ Exact versions and image tags are pinned in the plan.
 - **Statuses:** `APPROVED`, `IN_REVIEW`, `FUNDING`, `FRAUD_REVIEW`, `FUNDED`, `UNFUNDED`
 - **Assignment states:** `READY`, `IN_PROGRESS`, `COMPLETED`
 - **Queues:** `PROOF_OF_INCOME_QUEUE`, `PROOF_OF_RESIDENCE_QUEUE`, `FUNDING_CLEAN_QUEUE`, `GAP_VERIFICATION_QUEUE`, `ID_VERIFICATION_QUEUE`, `OUTBOUND_CALL_QUEUE`, `FRAUD_SPECIALIST_QUEUE`, `UNFUNDED_DISPOSITION_QUEUE`, `APPROVED_QUEUE` (plus state sub-queues), `GENERAL_STIPULATIONS_QUEUE`, `DEFAULT_EXCEPTION_QUEUE`
-- **Skills:** `PROOF_OF_INCOME`, `PROOF_OF_RESIDENCE`, `GAP_STIP`, `ID_VERIFICATION`, `OUTBOUND_CALL`, `FRAUD_INVESTIGATION`, `CLEAN_FUNDING`, `GENERAL_OPS`
+- **Skills:** `PROOF_OF_INCOME`, `PROOF_OF_RESIDENCE`, `GAP_STIP`, `ID_VERIFICATION`, `OUTBOUND_CALL`, `FRAUD_INVESTIGATION`, `CLEAN_FUNDING`, `GENERAL_OPS`, `STIPULATIONS_GENERALIST`
 - **Geographies:** `US_CENTRAL`, `US_EAST`, `US_WEST`, `LATAM_NEARSHORE`, `APAC_OPS`
 - **Rebalance strategies:** `SKILL_RELAXATION`, `OVERFLOW_SPILLOVER`, `LEAST_LOADED`, `MANUAL_TRANSFER`
 

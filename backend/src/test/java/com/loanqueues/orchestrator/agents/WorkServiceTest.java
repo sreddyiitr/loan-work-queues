@@ -106,6 +106,19 @@ class WorkServiceTest {
     }
 
     @Test
+    void releaseKeepsRebalancedItemInItsQueueIfItMayStay() {
+        holding(false);
+        when(work.lockHeld(ITEM, AGENT)).thenReturn(Optional.of(new HeldItem(QUEUE, false, true)));
+        RoutingDecision decision = to(OTHER_QUEUE);
+        when(routing.route(FACTS)).thenReturn(decision);
+        when(routing.mayStay(QUEUE, decision.queue())).thenReturn(true, false);
+        service.release(AGENT, ITEM, "AG-1", false);
+        verify(work).release(ITEM, QUEUE, null, "AG-1");
+        service.release(AGENT, ITEM, "AG-1", false);
+        verify(work).release(ITEM, OTHER_QUEUE, null, "AG-1");
+    }
+
+    @Test
     void finishingChecksIdentityAndHolder() {
         holding(false);
         assertThatThrownBy(() -> service.complete(AGENT, ITEM, "AG-2")).hasMessageContaining("403");
@@ -125,7 +138,7 @@ class WorkServiceTest {
         when(agents.find(AGENT))
                 .thenReturn(Optional.of(new Agent(AGENT, "AG-1", "Test", "US_EAST", Set.of(), true)));
         when(work.findApplicationId(ITEM)).thenReturn(Optional.of("APP-1"));
-        when(work.lockHeld(ITEM, AGENT)).thenReturn(Optional.of(new HeldItem(QUEUE, dataChanged)));
+        when(work.lockHeld(ITEM, AGENT)).thenReturn(Optional.of(new HeldItem(QUEUE, dataChanged, false)));
         when(applications.findFacts("APP-1")).thenReturn(FACTS);
     }
 
