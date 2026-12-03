@@ -78,3 +78,37 @@ export interface Simulation {
   targetQueue: string | null;
   trace: { ruleId: string | null; ruleName: string; evaluationOrder: number; outcome: string }[];
 }
+
+export type Strategy = 'SKILL_RELAXATION' | 'OVERFLOW_SPILLOVER' | 'LEAST_LOADED' | 'MANUAL_TRANSFER';
+
+/** Each strategy takes only some of the inputs; the backend refuses the others. */
+export interface RebalanceRequest {
+  strategy: Strategy;
+  sourceQueueId?: string;
+  targetQueueId?: string;
+  queueIds?: string[];
+  count?: number;
+  state?: string;
+  notes?: string;
+}
+
+export interface RebalanceResult {
+  runId: string | null;
+  dryRun: boolean;
+  movedCount: number;
+  moves: { sourceId: string; targetId: string; count: number }[];
+  depths: { queueId: string; queueName: string; before: number; after: number }[];
+}
+
+export interface RebalanceLogEntry {
+  id: string;
+  runId: string;
+  strategy: Strategy;
+  /** Both null for a LEAST_LOADED run that moved nothing. */
+  sourceQueue: string | null;
+  targetQueue: string | null;
+  movedCount: number;
+  triggeredBy: string;
+  notes: string | null;
+  createdAt: string;
+}

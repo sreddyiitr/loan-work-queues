@@ -70,7 +70,7 @@ function Result({ simulation: { facts, matchedRule, targetQueue, trace } }: { si
         {Object.entries(facts).map(([name, value]) => (
           <div key={name}>
             <dt>{name}</dt>
-            <dd>{(Array.isArray(value) ? value.join(', ') : value) || '—'}</dd>
+            <dd>{String((Array.isArray(value) ? value.join(', ') : value) ?? '') || '—'}</dd>
           </div>
         ))}
       </dl>

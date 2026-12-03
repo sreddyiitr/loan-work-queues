@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { createApi } from '../api/client';
 import { Dashboard } from '../dashboard/Dashboard';
 import { Queues } from '../queues/Queues';
+import { Rebalance } from '../rebalance/Rebalance';
 import { Rules } from '../rules/Rules';
 import './app.css';
 import { AppContext } from './context';
@@ -41,6 +42,7 @@ export default function QueueAdminApp({ apiBase = '/api/v1' }: { apiBase?: strin
           {current.id === 'dashboard' && <Dashboard />}
           {current.id === 'queues' && <Queues />}
           {current.id === 'rules' && <Rules />}
+          {current.id === 'rebalance' && <Rebalance source={route.params.get('source') ?? ''} />}
         </main>
       </div>
     </AppContext>

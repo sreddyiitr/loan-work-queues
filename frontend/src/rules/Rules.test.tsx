@@ -126,12 +126,16 @@ test('a nested rule can be built, simulated unsaved, and then created', async ()
 });
 
 test('the simulator explains closing, fallback, errors and a changed order', async () => {
-  const { answers } = open('sam', { 'POST /rules/simulate': { ...RESULT, matchedRule: null, targetQueue: null } });
+  const { answers } = open('sam', { 'POST /rules/simulate': {
+      ...RESULT, facts: { ...RESULT.facts, loanAmount: 0 }, matchedRule: null, targetQueue: null,
+    },
+  });
   await userEvent.type(screen.getByLabelText(/Application ID/), 'APP-1');
   await click('Simulate');
   expect(await screen.findByRole('status')).toHaveTextContent(
     'Target: none, the application is closed. Matched rule: none, fallback.',
   );
+  expect(screen.getByText('loanAmount').nextSibling).toHaveTextContent(/^0$/);
   answers['POST /rules/simulate'] = new Problem(404, 'No application APP-1');
   await click('Simulate');
   expect(await screen.findByRole('alert')).toHaveTextContent('No application APP-1');
