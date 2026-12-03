@@ -74,7 +74,7 @@ public class RuleRepository {
                 SET name = ?, evaluation_order = ?, queue_id = ?, is_active = ?, effective_start_at = ?,
                     effective_end_at = ?, krules_definition = ?::JSONB, updated_by = ?,
                     updated_at = now()
-                WHERE id = ? AND NOT is_protected AND deleted_at IS NULL""")
+                WHERE id = ? AND NOT is_locked AND deleted_at IS NULL""")
                 .params(rule.name(), rule.evaluationOrder(), rule.queueId(), rule.active(),
                         utc(rule.effectiveStartAt()), utc(rule.effectiveEndAt()), rule.definition().toString(),
                         user, id)
@@ -84,7 +84,7 @@ public class RuleRepository {
     public void softDelete(UUID id, String user) {
         jdbc.sql("""
                 UPDATE routing_rules SET is_active = FALSE, deleted_at = now(), updated_by = ?, updated_at = now()
-                WHERE id = ? AND NOT is_protected AND deleted_at IS NULL""").params(user, id).update();
+                WHERE id = ? AND NOT is_locked AND deleted_at IS NULL""").params(user, id).update();
     }
 
     private static OffsetDateTime utc(Instant instant) {
@@ -116,6 +116,7 @@ public class RuleRepository {
                 rs.getString("queue_name"),
                 rs.getBoolean("is_active"),
                 rs.getBoolean("is_protected"),
+                rs.getBoolean("is_locked"),
                 instant(rs, "effective_start_at"),
                 instant(rs, "effective_end_at"),
                 rs.getString("updated_by"),

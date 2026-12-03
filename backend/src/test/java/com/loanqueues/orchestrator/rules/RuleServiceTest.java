@@ -62,7 +62,7 @@ class RuleServiceTest {
     }
 
     @Test
-    void protectedRulesCannotBeChanged() {
+    void lockedRulesCannotBeChanged() {
         stored(true);
 
         assertThatThrownBy(() -> service.update(ID, VALID, "pat")).hasMessageContaining("409");
@@ -90,8 +90,8 @@ class RuleServiceTest {
 
     @Test
     void userNameIsChecked() {
-        assertThatThrownBy(() -> service.create(VALID, " ")).isInstanceOf(InvalidRuleException.class);
-        assertThatThrownBy(() -> service.create(VALID, "x".repeat(101))).isInstanceOf(InvalidRuleException.class);
+        assertThatThrownBy(() -> service.create(VALID, " ")).hasMessageContaining("400");
+        assertThatThrownBy(() -> service.create(VALID, "x".repeat(101))).hasMessageContaining("400");
     }
 
     @Test
@@ -123,9 +123,9 @@ class RuleServiceTest {
                 request("Rule", 25, QUEUE, null, null, JsonMapper.builder().build().readTree("{}")));
     }
 
-    private void stored(boolean isProtected) {
+    private void stored(boolean isLocked) {
         when(repository.find(ID)).thenReturn(Optional.of(
-                new RuleView(ID, "Rule", 25, QUEUE, "queue", true, isProtected, null, null, "sam", DEFINITION)));
+                new RuleView(ID, "Rule", 25, QUEUE, "queue", true, isLocked, isLocked, null, null, "sam", DEFINITION)));
     }
 
     private static RuleRequest request(

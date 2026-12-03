@@ -49,6 +49,7 @@ class SeedIT {
         awaitEmptyQueue();
         jdbc.sql("DELETE FROM queue_assignments").update();
         jdbc.sql("DELETE FROM applications").update();
+        jdbc.sql("DELETE FROM agents").update();
     }
 
     @Test
@@ -66,6 +67,7 @@ class SeedIT {
                 "UNFUNDED_DISPOSITION_QUEUE", 10L));
         List<String> before = assignments();
         assertThat(before).hasSize(245);
+        assertThat(jdbc.sql("SELECT count(*) FROM agents").query(Integer.class).single()).isEqualTo(25);
         OffsetDateTime secondSeed = jdbc.sql("SELECT clock_timestamp()").query(OffsetDateTime.class).single();
 
         MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).build();

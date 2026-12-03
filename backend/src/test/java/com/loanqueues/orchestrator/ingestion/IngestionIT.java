@@ -15,9 +15,11 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionTemplate;
 import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 import software.amazon.awssdk.services.sqs.model.Message;
 
@@ -44,6 +47,9 @@ class IngestionIT {
 
     @Autowired
     IngestionService ingestion;
+
+    @Autowired
+    TransactionTemplate transactions;
 
     @Value("${ingestion.queue}")
     String queue;
@@ -146,6 +152,60 @@ class IngestionIT {
 
         assertThat(assignments("APP-9031")).containsExactly("GAP_VERIFICATION_QUEUE READY");
         assertThat(jdbc.sql("SELECT app_status FROM applications").query(String.class).single()).isEqualTo("FUNDING");
+    }
+
+    @Test
+    void finishedWorkReturnsOnlyWhenDataChanges() {
+        stub("APP-9041", "FUNDING", "[\"GAP_STIP\",\"OTHER\"]", 0);
+        ingestion.process("APP-9041");
+        startWork("APP-9041", "US_EAST", "GAP_STIP");
+        jdbc.sql("UPDATE queue_assignments SET assignment_status = 'COMPLETED', completed_at = clock_timestamp()")
+                .update();
+        stub("APP-9041", "FUNDING", "[\"OTHER\",\"GAP_STIP\"]", 0); // same tasks, other order
+
+        ingestion.process("APP-9041");
+        assertThat(assignments("APP-9041")).containsExactly("GAP_VERIFICATION_QUEUE COMPLETED");
+
+        stub("APP-9041", "FUNDING", "[\"ID_VERIFICATION_STIP\"]", 0);
+        ingestion.process("APP-9041");
+        assertThat(assignments("APP-9041")).containsExactlyInAnyOrder(
+                "GAP_VERIFICATION_QUEUE COMPLETED", "ID_VERIFICATION_QUEUE READY");
+    }
+
+    @Test
+    void eventWaitingOnConcurrentPullKeepsQualifiedAgent() throws Exception {
+        stub("APP-9051", "FUNDING", "[\"OUTBOUND_CALL_STIP\"]", 0);
+        ingestion.process("APP-9051");
+        CountDownLatch pulled = new CountDownLatch(1);
+        CountDownLatch commit = new CountDownLatch(1);
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            Future<?> pull = pool.submit(() -> transactions.executeWithoutResult(tx -> {
+                startWork("APP-9051", "US_EAST", "OUTBOUND_CALL");
+                pulled.countDown();
+                awaitLatch(commit);
+            }));
+            awaitLatch(pulled);
+            Future<?> event = pool.submit(() -> ingestion.process("APP-9051"));
+            try {
+                await().atMost(TIMEOUT).until(() -> jdbc.sql("""
+                        SELECT count(*) FROM pg_stat_activity
+                        WHERE datname = current_database() AND wait_event_type = 'Lock'""")
+                        .query(Integer.class).single() > 0);
+            } finally {
+                commit.countDown();
+            }
+            pull.get();
+            event.get();
+        }
+        assertThat(assignments("APP-9051")).containsExactly("OUTBOUND_CALL_QUEUE IN_PROGRESS");
+    }
+
+    private static void awaitLatch(CountDownLatch latch) {
+        try {
+            assertThat(latch.await(30, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void assertFraudOutcome(String id, String geography, String expected, String... skills) {

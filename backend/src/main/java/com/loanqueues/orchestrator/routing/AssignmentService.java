@@ -21,7 +21,9 @@ public class AssignmentService {
         if (decision.closesApplication()) {
             active.ifPresent(a -> assignments.complete(a.id()));
         } else if (active.isEmpty()) {
-            assignments.create(applicationId, decision.queue().id(), decision.ruleId());
+            if (!assignments.isWorkFinished(applicationId)) {
+                assignments.create(applicationId, decision.queue().id(), decision.ruleId());
+            }
         } else if (active.get().inProgress()) {
             applyToInProgress(active.get(), decision);
         } else {

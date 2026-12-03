@@ -13,6 +13,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.loanqueues.orchestrator.agents.Agent;
+import com.loanqueues.orchestrator.agents.AgentController;
+import com.loanqueues.orchestrator.agents.AgentRepository;
+import com.loanqueues.orchestrator.agents.WorkItem;
+import com.loanqueues.orchestrator.agents.WorkService;
+import com.loanqueues.orchestrator.queues.QueueController;
+import com.loanqueues.orchestrator.queues.QueueService;
 import com.loanqueues.orchestrator.rules.InvalidRuleException;
 import com.loanqueues.orchestrator.rules.RuleController;
 import com.loanqueues.orchestrator.rules.RuleService;
@@ -20,6 +27,9 @@ import com.loanqueues.orchestrator.seed.ApplicationStartupSeeder;
 import com.loanqueues.orchestrator.seed.SeedController;
 import com.loanqueues.orchestrator.simulation.SimulationController;
 import com.loanqueues.orchestrator.simulation.SimulationService;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -36,8 +46,12 @@ class WebLayerTest {
     private final RuleService rules = mock();
     private final SimulationService simulation = mock();
     private final ApplicationStartupSeeder seeder = mock();
+    private final AgentRepository agents = mock();
+    private final WorkService work = mock();
+    private final QueueService queues = mock();
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new RuleController(rules), new SimulationController(simulation), new SeedController(seeder))
+            .standaloneSetup(new RuleController(rules), new SimulationController(simulation), new SeedController(seeder),
+                    new AgentController(agents, work), new QueueController(queues))
             .setControllerAdvice(new ApiErrors())
             .addInterceptors(new RoleCheck())
             .build();
@@ -79,6 +93,56 @@ class WebLayerTest {
         when(rules.create(any(), any())).thenThrow(new InvalidRuleException("bad order"));
         mvc.perform(supervisor(post(RULES)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("bad order"));
+    }
+
+    @Test
+    void finishingWork() throws Exception {
+        String url = "/api/v1/agents/" + ID + "/work/" + ID;
+        mvc.perform(supervisor(post(url + "/complete"))).andExpect(status().isForbidden());
+        mvc.perform(post(url + "/complete").header("X-Role", "AGENT").header("X-User", "AG-1"))
+                .andExpect(status().isNoContent());
+        mvc.perform(post(url + "/release").header("X-Role", "AGENT").header("X-User", "AG-1"))
+                .andExpect(status().isNoContent());
+        mvc.perform(supervisor(post(url + "/release"))).andExpect(status().isNoContent());
+
+        verify(work).complete(ID, ID, "AG-1");
+        verify(work).release(ID, ID, "AG-1", false);
+        verify(work).release(ID, ID, "sam", true);
+    }
+
+    @Test
+    void queueEndpoints() throws Exception {
+        String url = "/api/v1/queues";
+        mvc.perform(get(url)).andExpect(status().isOk());
+        mvc.perform(get(url + "/" + ID)).andExpect(status().isOk());
+        mvc.perform(get(url + "/" + ID + "/eligible-agents")).andExpect(status().isOk());
+        mvc.perform(json(post(url))).andExpect(status().isForbidden());
+        mvc.perform(supervisor(post(url))).andExpect(status().isCreated());
+        mvc.perform(supervisor(put(url + "/" + ID))).andExpect(status().isOk());
+        mvc.perform(supervisor(delete(url + "/" + ID))).andExpect(status().isNoContent());
+        verify(queues).delete(ID, "sam");
+    }
+
+    @Test
+    void agentsCanBeRead() throws Exception {
+        when(agents.find(ID)).thenReturn(Optional.of(new Agent(ID, "AG-1", "Test", "US_EAST", Set.of(), true)));
+        mvc.perform(get("/api/v1/agents")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/agents/" + ID)).andExpect(jsonPath("$.agentCode").value("AG-1"));
+        mvc.perform(get("/api/v1/agents/" + UUID.randomUUID())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void nextWorkNeedsAgentRoleAndMayBeEmpty() throws Exception {
+        String url = "/api/v1/agents/" + ID + "/next-work";
+        mvc.perform(supervisor(post(url))).andExpect(status().isForbidden());
+
+        when(work.next(ID, "AG-1")).thenReturn(Optional.empty());
+        mvc.perform(post(url).header("X-Role", "AGENT").header("X-User", "AG-1")).andExpect(status().isNoContent());
+
+        when(work.next(ID, "AG-1")).thenReturn(Optional.of(
+                new WorkItem(ID, "APP-1", "GAP_VERIFICATION_QUEUE", "TX", "FUNDING", List.of(), null, null)));
+        mvc.perform(post(url).header("X-Role", "AGENT").header("X-User", "AG-1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.applicationId").value("APP-1"));
     }
 
     private static MockHttpServletRequestBuilder supervisor(MockHttpServletRequestBuilder request) {

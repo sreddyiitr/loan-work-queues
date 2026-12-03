@@ -1,6 +1,6 @@
 package com.loanqueues.orchestrator.rules;
 
-import com.loanqueues.orchestrator.config.SupervisorOnly;
+import com.loanqueues.orchestrator.config.RequiresRole;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -35,21 +35,21 @@ public class RuleController {
         return rules.get(id);
     }
 
-    @SupervisorOnly
+    @RequiresRole("SUPERVISOR")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public RuleView create(@RequestBody RuleRequest request, @RequestHeader("X-User") String user) {
         return rules.create(request, user);
     }
 
-    @SupervisorOnly
+    @RequiresRole("SUPERVISOR")
     @PutMapping("/{id}")
     public RuleView update(@PathVariable UUID id, @RequestBody RuleRequest request,
             @RequestHeader("X-User") String user) {
         return rules.update(id, request, user);
     }
 
-    @SupervisorOnly
+    @RequiresRole("SUPERVISOR")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id, @RequestHeader("X-User") String user) {
