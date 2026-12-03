@@ -4,7 +4,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { fakeApi } from '../test-api';
 import QueueAdminApp from './QueueAdminApp';
 
-beforeEach(() => void fakeApi({ 'GET /queues/metrics': [] }));
+beforeEach(() => void fakeApi({ 'GET /queues/metrics': [], 'GET /queues': [] }));
 
 test('each view has its own URL, and unknown ones show the dashboard', async () => {
   window.location.hash = '#/nonsense';

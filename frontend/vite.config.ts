@@ -23,6 +23,7 @@ export default defineConfig({
   preview: { port: 5173, strictPort: true },
   test: {
     environment: 'jsdom',
+    env: { TZ: 'America/Chicago' }, // dates are entered in local time
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test-setup.ts'],
     coverage: {
