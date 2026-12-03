@@ -108,3 +108,7 @@ All paths start with `/api/v1`. Reads are open. Changes by supervisors, simulati
 
 ## Changing it
 Code follows an approved spec: constitution, spec, plan, tasks, then code. Start with [the constitution](specifications/constitution.md); it takes precedence over `my_spec.md`, the original brief.
+
+## Contributors
+
+- [Sunil Kothireddy](https://github.com/sreddyiitr)
