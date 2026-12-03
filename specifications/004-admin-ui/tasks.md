@@ -10,4 +10,11 @@ Status: APPROVED 2026-12-02. Do in order. A task is done when its tests pass.
 - [x] **T06 Rules view and simulator:** Done: AC-5 passes. (FR-12, FR-15)
 - [x] **T07 Rebalance and audit log:** Done: AC-6 passes. (FR-16 to FR-19)
 - [x] **T08 Policies:** Done: AC-7 passes. (FR-20)
-- [ ] **T09 Gates and manual check:** Done: `make verify-coverage` passes, and AC-1, AC-3 and AC-9 are checked by hand on the real stack and recorded here. (AC-8, AC-9)
+- [x] **T09 Gates and manual check:** Done: `make verify-coverage` passes, and AC-1, AC-3 and AC-9 are checked by hand on the real stack and recorded here. (AC-8, AC-9)
+
+## T09 results, 2026-12-03
+- **AC-8:** `make verify-coverage` passed, run by the user. UI: 35 tests, 100% statements and branches.
+- **AC-1, AC-3, AC-9:** passed on the real local stack. At the user's request the assistant checked them instead of the user, with a throwaway script driving headless Chrome, plus a look at screenshots. The script is not part of the project.
+- **Real stack:** seeding, the two spikes, queue create/edit/delete, a refused change (409), saving "Funding: GAP" unchanged, simulating a nested unsaved rule, previews of all four strategies, one relaxation (20 items), the audit log, and switching a policy off and on. No browser exceptions.
+- **AC-5:** one default rule was saved unchanged on the real stack. All 15 are covered by the Vitest round trip.
+- **AC-1:** port 5173 was in use, so the built remote was served on another port and remapped inside Chrome. The test host's own configuration was used. `make run-test-host` itself was not run.
