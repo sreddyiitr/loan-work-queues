@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { beforeEach, expect, test } from 'vitest';
+import { fakeApi } from '../test-api';
 import QueueAdminApp from './QueueAdminApp';
+
+beforeEach(() => void fakeApi({ 'GET /queues/metrics': [] }));
 
 test('each view has its own URL, and unknown ones show the dashboard', async () => {
   window.location.hash = '#/nonsense';

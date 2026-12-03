@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { createApi } from '../api/client';
+import { Dashboard } from '../dashboard/Dashboard';
 import './app.css';
 import { AppContext } from './context';
 import { useHashRoute } from './useHashRoute';
@@ -35,6 +36,7 @@ export default function QueueAdminApp({ apiBase = '/api/v1' }: { apiBase?: strin
         </nav>
         <main>
           <h2>{current.title}</h2>
+          {current.id === 'dashboard' && <Dashboard />}
         </main>
       </div>
     </AppContext>

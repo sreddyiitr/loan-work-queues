@@ -26,3 +26,25 @@
   color: #7a1a14;
   padding: 0.5rem;
 }
+.qa-table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+  width: 100%;
+}
+.qa-table th,
+.qa-table td {
+  border-bottom: 1px solid #d0d0d0;
+  padding: 0.4rem;
+  text-align: left;
+}
+.qa-badge {
+  background: #e4e7eb;
+  border-radius: 4px;
+  color: #1f2933;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.4rem;
+}
+.qa-spike {
+  background: #b3261e;
+  color: #ffffff;
+}
