@@ -46,7 +46,7 @@ public class DatabaseRuleLoader {
                 PredicateParser.parse(rs.getString("krules_definition")));
     }
 
-    private static Instant instant(ResultSet rs, String column) throws SQLException {
+    static Instant instant(ResultSet rs, String column) throws SQLException {
         OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
         return value == null ? null : value.toInstant();
     }

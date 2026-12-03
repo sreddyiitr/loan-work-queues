@@ -4,8 +4,9 @@ import com.loanqueues.orchestrator.rules.ApplicationFacts;
 import com.loanqueues.orchestrator.rules.DatabaseRuleLoader;
 import com.loanqueues.orchestrator.rules.RoutingRule;
 import com.loanqueues.orchestrator.rules.RuleEngine;
+import com.loanqueues.orchestrator.rules.RuleResult;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 /** Decides where an application belongs. Changes nothing. */
@@ -23,12 +24,16 @@ public class RoutingService {
     }
 
     public RoutingDecision route(ApplicationFacts facts) {
-        Optional<RoutingRule> match =
-                RuleEngine.evaluate(ruleLoader.activeRules(), facts, Instant.now()).match();
-        if (match.isEmpty()) {
-            return fallback();
-        }
-        RoutingRule rule = match.get();
+        return evaluate(ruleLoader.activeRules(), facts).decision();
+    }
+
+    /** Also used by simulation, which may pass rules that are not saved. */
+    public RoutingOutcome evaluate(List<RoutingRule> rules, ApplicationFacts facts) {
+        RuleResult result = RuleEngine.evaluate(rules, facts, Instant.now());
+        return new RoutingOutcome(result.match().map(this::decide).orElseGet(this::fallback), result);
+    }
+
+    private RoutingDecision decide(RoutingRule rule) {
         if (rule.queueId() == null) {
             return new RoutingDecision(null, rule.id());
         }
