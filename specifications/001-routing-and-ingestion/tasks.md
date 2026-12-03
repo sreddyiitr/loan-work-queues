@@ -4,8 +4,8 @@ Status: APPROVED 2026-12-02. Do in order. A task is done when its tests pass.
 
 - [x] **T01 Local stack:** `docker-compose.yml`, `Makefile`, `.gitignore`. Done: `make up` reports all three services healthy.
 - [x] **T02 Backend skeleton:** Maven project, profiles, profile guard, JaCoCo setup, SQS round-trip IT. Done: app starts on Boot 4.1.3 and `@SqsListener` receives a message from Floci. (FR-20)
-- [ ] **T03 Schema:** Flyway tables, indexes, default queues and rules. Done: IT checks migration and the one-active-assignment index. (Data, FR-6)
-- [ ] **T04 Rule engine:** predicate model, validator, evaluator, trace. Done: unit tests cover all operators and the default rules. (FR-6, FR-13)
+- [x] **T03 Schema:** Flyway tables, indexes, default queues and rules. Done: IT checks migration and the one-active-assignment index. (Data, FR-6)
+- [x] **T04 Rule engine:** predicate model, validator, evaluator, trace. Done: unit tests cover all operators and the default rules. (FR-6, FR-13)
 - [ ] **T05 Test data:** generator and committed WireMock mappings. Done: counts match `my_spec.md`; the drift test passes. (FR-21, FR-22)
 - [ ] **T06 Routing and assignment:** rule cache, queue availability, all transitions. Done: AC-3 and AC-4 pass at service level. (FR-7, FR-9 to FR-12, FR-15, FR-17)
 - [ ] **T07 Ingestion:** API client, listener, locking, dead-letter queue. Done: AC-3 to AC-6 and AC-10 pass end to end. (FR-1 to FR-5, FR-8)
