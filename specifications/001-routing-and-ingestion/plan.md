@@ -48,13 +48,15 @@ Data access is Spring `JdbcClient` with plain SQL, which suits `TEXT[]`, `JSONB`
 ## 5. Tests
 - **Unit (`*Test`, Surefire):** every operator, every default rule, assignment transitions, validation, guards.
 - **Functional (`*IT`, Failsafe):** AC-1 to AC-10. Tests that change application data use `APP-9xxx` stubs created through WireMock's admin API.
-- **Coverage:** separate JaCoCo data files and `check` executions for unit and functional, each at 90% line and branch. Only the `main` class is excluded.
+- **Coverage:** separate JaCoCo data files and `check` executions for unit and functional, each at 90% line and branch. The `main` class is excluded from both gates, and `*Repository` classes from the unit gate only (section 7).
 
 ## 6. Make targets
 `up`, `down`, `run`, `generate-data`, `test-unit`, `test-functional`, `verify-coverage`. Maven runs with `-q` to keep output short.
 
 ## 7. Constitution check
-No exceptions. New dependencies: Spring Boot, Spring Cloud AWS, Flyway and the PostgreSQL driver are required by the constitution; the WireMock client is for tests only.
+One exception, approved by the user on 2026-12-02: `*Repository` classes are excluded from the unit coverage gate. They hold only SQL and row mapping, and stay in the 90% functional gate, which runs them against real PostgreSQL. Business logic must not be placed in a class with that name.
+
+New dependencies: Spring Boot, Spring Cloud AWS, Flyway and the PostgreSQL driver are required by the constitution; the WireMock client is for tests only.
 
 ## 8. Risks
 - Reaching 90% branch coverage with functional tests alone is demanding. Each task adds its functional tests as it goes.

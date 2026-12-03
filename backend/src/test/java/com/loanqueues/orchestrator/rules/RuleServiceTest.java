@@ -49,15 +49,15 @@ class RuleServiceTest {
     @Test
     void everyChangeRefreshesTheCacheAfterwards() {
         service.create(VALID, "sam");
-        service.update(ID, VALID);
-        service.delete(ID);
+        service.update(ID, VALID, "pat");
+        service.delete(ID, "pat");
 
         InOrder order = inOrder(repository, loader);
         order.verify(repository).insert(VALID, "sam");
         order.verify(loader).refresh();
-        order.verify(repository).update(ID, VALID);
+        order.verify(repository).update(ID, VALID, "pat");
         order.verify(loader).refresh();
-        order.verify(repository).softDelete(ID);
+        order.verify(repository).softDelete(ID, "pat");
         order.verify(loader).refresh();
     }
 
@@ -65,10 +65,10 @@ class RuleServiceTest {
     void protectedRulesCannotBeChanged() {
         stored(true);
 
-        assertThatThrownBy(() -> service.update(ID, VALID)).hasMessageContaining("409");
-        assertThatThrownBy(() -> service.delete(ID)).hasMessageContaining("409");
-        verify(repository, never()).update(any(), any());
-        verify(repository, never()).softDelete(any());
+        assertThatThrownBy(() -> service.update(ID, VALID, "pat")).hasMessageContaining("409");
+        assertThatThrownBy(() -> service.delete(ID, "pat")).hasMessageContaining("409");
+        verify(repository, never()).update(any(), any(), any());
+        verify(repository, never()).softDelete(any(), any());
     }
 
     @Test
@@ -81,10 +81,10 @@ class RuleServiceTest {
     @Test
     void takenOrderIsInvalid() {
         when(repository.insert(any(), any())).thenThrow(new DuplicateKeyException("order"));
-        doThrow(new DuplicateKeyException("order")).when(repository).update(any(), any());
+        doThrow(new DuplicateKeyException("order")).when(repository).update(any(), any(), any());
 
         assertThatThrownBy(() -> service.create(VALID, "sam")).isInstanceOf(InvalidRuleException.class);
-        assertThatThrownBy(() -> service.update(ID, VALID)).isInstanceOf(InvalidRuleException.class);
+        assertThatThrownBy(() -> service.update(ID, VALID, "pat")).isInstanceOf(InvalidRuleException.class);
         verify(loader, never()).refresh();
     }
 
@@ -125,7 +125,7 @@ class RuleServiceTest {
 
     private void stored(boolean isProtected) {
         when(repository.find(ID)).thenReturn(Optional.of(
-                new RuleView(ID, "Rule", 25, QUEUE, "queue", true, isProtected, null, null, DEFINITION)));
+                new RuleView(ID, "Rule", 25, QUEUE, "queue", true, isProtected, null, null, "sam", DEFINITION)));
     }
 
     private static RuleRequest request(

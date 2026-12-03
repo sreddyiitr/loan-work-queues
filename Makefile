@@ -27,3 +27,6 @@ test-functional:
 # Needs `make up`
 verify-coverage:
 	$(MVN) clean verify -Pcoverage
+	@# JaCoCo skips its checks without data, so missing data must fail here
+	@test -s backend/target/jacoco.exec && test -s backend/target/jacoco-it.exec || { echo "no coverage data"; exit 1; }
+	@echo "coverage gates passed"

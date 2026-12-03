@@ -1,6 +1,6 @@
 # Spec 001: Routing and Ingestion
 
-Status: APPROVED 2026-12-02 (FR-11 and AC-4 amended the same day: geography check added) | Constitution: 1.0.0
+Status: APPROVED 2026-12-02 (FR-11 and AC-4 amended the same day: geography check added; FR-19 amended: `updated_by` added) | Constitution: 1.0.0
 
 ## 1. Goal
 When an application ID arrives on SQS, fetch the application's current data and place it in exactly one correct queue, or close it if funded.
@@ -62,7 +62,7 @@ When an application ID arrives on SQS, fetch the application's current data and 
 - **FR-18** `POST /api/v1/rules/simulate` accepts an `applicationId` or a custom payload, plus an optional unsaved rule. It returns the matched rule, target queue and evaluation trace, and writes nothing.
 
 ### Access
-- **FR-19** Rule changes, simulation and seeding require header `X-Role: SUPERVISOR`; otherwise 403. `X-User` fills `created_by`; event processing uses `system`.
+- **FR-19** Rule changes, simulation and seeding require header `X-Role: SUPERVISOR`; otherwise 403. `X-User` is required for rule changes. It fills `created_by` on creation and `updated_by` on every change, including deletion. Event processing uses `system`.
 - **FR-20** Header roles are not real security. The service must refuse to start outside the `local`, `dev` and `test` profiles until real authentication is specified.
 
 ### Test data
@@ -73,6 +73,7 @@ When an application ID arrives on SQS, fetch the application's current data and 
 ## 4. Data
 Flyway creates `queues`, `routing_rules`, `agents`, `applications` and `queue_assignments` with the columns in `my_spec.md` section 2, plus:
 - Partial unique index on `queue_assignments(application_id)` where status is not `COMPLETED`.
+- `routing_rules.updated_by`.
 - `routing_rules.is_protected`, and `queue_id` nullable for the `FUNDED` rule only.
 - `queue_type` gains `STANDARD`, for approved and clean-funding queues.
 - `created_at`, `updated_at` and `created_by` on every table.

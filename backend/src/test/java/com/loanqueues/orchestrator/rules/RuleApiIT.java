@@ -72,7 +72,8 @@ class RuleApiIT {
         assertThat(jdbc.sql("SELECT created_by FROM routing_rules WHERE evaluation_order = 500")
                 .query(String.class).single()).isEqualTo("sam");
 
-        json(supervisor(HttpMethod.PUT, url, rule(500, "APPROVED_QUEUE", true)), 200);
+        JsonNode updated = json(supervisor(HttpMethod.PUT, url, rule(500, "APPROVED_QUEUE", true), "pat"), 200);
+        assertThat(updated.get("updatedBy").stringValue()).isEqualTo("pat");
         assertThat(processAndGetQueue()).isEqualTo("APPROVED_QUEUE");
 
         json(supervisor(HttpMethod.PUT, url, rule(500, "APPROVED_QUEUE", false)), 200);
@@ -80,7 +81,9 @@ class RuleApiIT {
 
         json(supervisor(HttpMethod.PUT, url, rule(500, "APPROVED_QUEUE", true)), 200);
         assertThat(processAndGetQueue()).isEqualTo("APPROVED_QUEUE");
-        json(supervisor(HttpMethod.DELETE, url, null), 204);
+        json(supervisor(HttpMethod.DELETE, url, null, "kim"), 204);
+        assertThat(jdbc.sql("SELECT created_by || ' ' || updated_by FROM routing_rules WHERE evaluation_order = 500")
+                .query(String.class).single()).isEqualTo("sam kim");
         assertThat(processAndGetQueue()).isEqualTo("DEFAULT_EXCEPTION_QUEUE");
         json(request(HttpMethod.GET, url), 404);
     }
@@ -164,8 +167,12 @@ class RuleApiIT {
     }
 
     private static MockHttpServletRequestBuilder supervisor(HttpMethod method, String url, String body) {
+        return supervisor(method, url, body, "sam");
+    }
+
+    private static MockHttpServletRequestBuilder supervisor(HttpMethod method, String url, String body, String user) {
         MockHttpServletRequestBuilder request =
-                request(method, url).header("X-Role", "SUPERVISOR").header("X-User", "sam");
+                request(method, url).header("X-Role", "SUPERVISOR").header("X-User", user);
         return body == null ? request : request.contentType(MediaType.APPLICATION_JSON).content(body);
     }
 

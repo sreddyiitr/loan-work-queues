@@ -15,4 +15,5 @@ public record RuleView(
         boolean isProtected,
         Instant effectiveStartAt,
         Instant effectiveEndAt,
+        String updatedBy,
         JsonNode definition) {}

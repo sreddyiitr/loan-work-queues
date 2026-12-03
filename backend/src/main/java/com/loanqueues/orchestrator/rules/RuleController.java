@@ -44,14 +44,15 @@ public class RuleController {
 
     @SupervisorOnly
     @PutMapping("/{id}")
-    public RuleView update(@PathVariable UUID id, @RequestBody RuleRequest request) {
-        return rules.update(id, request);
+    public RuleView update(@PathVariable UUID id, @RequestBody RuleRequest request,
+            @RequestHeader("X-User") String user) {
+        return rules.update(id, request, user);
     }
 
     @SupervisorOnly
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id) {
-        rules.delete(id);
+    public void delete(@PathVariable UUID id, @RequestHeader("X-User") String user) {
+        rules.delete(id, user);
     }
 }

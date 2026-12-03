@@ -32,9 +32,7 @@ public class RuleService {
     }
 
     public RuleView create(RuleRequest request, String user) {
-        if (user.isBlank() || user.length() > 100) {
-            throw new InvalidRuleException("X-User must have 1 to 100 characters");
-        }
+        requireUser(user);
         validate(request);
         UUID id;
         try {
@@ -46,11 +44,12 @@ public class RuleService {
         return get(id);
     }
 
-    public RuleView update(UUID id, RuleRequest request) {
+    public RuleView update(UUID id, RuleRequest request, String user) {
+        requireUser(user);
         requireChangeable(id);
         validate(request);
         try {
-            rules.update(id, request);
+            rules.update(id, request, user);
         } catch (DuplicateKeyException e) {
             throw orderTaken(request);
         }
@@ -58,9 +57,10 @@ public class RuleService {
         return get(id);
     }
 
-    public void delete(UUID id) {
+    public void delete(UUID id, String user) {
+        requireUser(user);
         requireChangeable(id);
-        rules.softDelete(id);
+        rules.softDelete(id, user);
         loader.refresh();
     }
 
@@ -78,6 +78,10 @@ public class RuleService {
                 "effectiveEndAt must be after effectiveStartAt");
         require(request.definition() != null, "definition is required");
         return PredicateParser.parse(request.definition());
+    }
+
+    private static void requireUser(String user) {
+        require(!user.isBlank() && user.length() <= 100, "X-User must have 1 to 100 characters");
     }
 
     private void requireChangeable(UUID id) {

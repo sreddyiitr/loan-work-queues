@@ -32,6 +32,15 @@ public class RuleRepository {
         return jdbc.sql(SELECT + "ORDER BY r.evaluation_order, r.created_at").query(RuleRepository::map).list();
     }
 
+    /** The rules that routing evaluates, whatever their effective dates. */
+    public List<RoutingRule> findActive() {
+        return jdbc.sql("""
+                SELECT id, name, evaluation_order, queue_id, effective_start_at, effective_end_at, krules_definition
+                FROM routing_rules
+                WHERE is_active AND deleted_at IS NULL
+                ORDER BY evaluation_order""").query(RuleRepository::mapRoutingRule).list();
+    }
+
     public Optional<RuleView> find(UUID id) {
         return jdbc.sql(SELECT + "AND r.id = ?").param(id).query(RuleRepository::map).optional();
     }
@@ -50,34 +59,52 @@ public class RuleRepository {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO routing_rules (name, evaluation_order, queue_id, is_active, effective_start_at,
-                                           effective_end_at, krules_definition, created_by, id)
-                VALUES (?, ?, ?, ?, ?, ?, ?::JSONB, ?, ?)""")
+                                           effective_end_at, krules_definition, created_by, updated_by, id)
+                VALUES (?, ?, ?, ?, ?, ?, ?::JSONB, ?, ?, ?)""")
                 .params(rule.name(), rule.evaluationOrder(), rule.queueId(), rule.active(),
                         utc(rule.effectiveStartAt()), utc(rule.effectiveEndAt()), rule.definition().toString(),
-                        user, id)
+                        user, user, id)
                 .update();
         return id;
     }
 
-    public void update(UUID id, RuleRequest rule) {
+    public void update(UUID id, RuleRequest rule, String user) {
         jdbc.sql("""
                 UPDATE routing_rules
                 SET name = ?, evaluation_order = ?, queue_id = ?, is_active = ?, effective_start_at = ?,
-                    effective_end_at = ?, krules_definition = ?::JSONB, updated_at = now()
+                    effective_end_at = ?, krules_definition = ?::JSONB, updated_by = ?,
+                    updated_at = now()
                 WHERE id = ? AND NOT is_protected AND deleted_at IS NULL""")
                 .params(rule.name(), rule.evaluationOrder(), rule.queueId(), rule.active(),
-                        utc(rule.effectiveStartAt()), utc(rule.effectiveEndAt()), rule.definition().toString(), id)
+                        utc(rule.effectiveStartAt()), utc(rule.effectiveEndAt()), rule.definition().toString(),
+                        user, id)
                 .update();
     }
 
-    public void softDelete(UUID id) {
+    public void softDelete(UUID id, String user) {
         jdbc.sql("""
-                UPDATE routing_rules SET is_active = FALSE, deleted_at = now(), updated_at = now()
-                WHERE id = ? AND NOT is_protected AND deleted_at IS NULL""").param(id).update();
+                UPDATE routing_rules SET is_active = FALSE, deleted_at = now(), updated_by = ?, updated_at = now()
+                WHERE id = ? AND NOT is_protected AND deleted_at IS NULL""").params(user, id).update();
     }
 
     private static OffsetDateTime utc(Instant instant) {
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+        return value == null ? null : value.toInstant();
+    }
+
+    private static RoutingRule mapRoutingRule(ResultSet rs, int rowNum) throws SQLException {
+        return new RoutingRule(
+                rs.getObject("id", UUID.class),
+                rs.getString("name"),
+                rs.getInt("evaluation_order"),
+                rs.getObject("queue_id", UUID.class),
+                instant(rs, "effective_start_at"),
+                instant(rs, "effective_end_at"),
+                PredicateParser.parse(rs.getString("krules_definition")));
     }
 
     private static RuleView map(ResultSet rs, int rowNum) throws SQLException {
@@ -89,8 +116,9 @@ public class RuleRepository {
                 rs.getString("queue_name"),
                 rs.getBoolean("is_active"),
                 rs.getBoolean("is_protected"),
-                DatabaseRuleLoader.instant(rs, "effective_start_at"),
-                DatabaseRuleLoader.instant(rs, "effective_end_at"),
+                instant(rs, "effective_start_at"),
+                instant(rs, "effective_end_at"),
+                rs.getString("updated_by"),
                 MAPPER.readTree(rs.getString("krules_definition")));
     }
 }

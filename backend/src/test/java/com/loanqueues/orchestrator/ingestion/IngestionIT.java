@@ -123,13 +123,15 @@ class IngestionIT {
     void unknownApplicationAndMalformedEventReachDeadLetterQueue() {
         String unknown = "{\"applicationId\":\"APP-UNKNOWN-%s\"}".formatted(UUID.randomUUID());
         String malformed = "not json " + UUID.randomUUID();
+        String withoutId = "{\"other\":\"%s\"}".formatted(UUID.randomUUID());
         send(unknown);
         send(malformed);
+        send(withoutId);
 
         List<String> dead = new ArrayList<>();
         await().atMost(TIMEOUT).until(() -> {
             dead.addAll(drainDeadLetters());
-            return dead.containsAll(List.of(unknown, malformed));
+            return dead.containsAll(List.of(unknown, malformed, withoutId));
         });
         assertThat(jdbc.sql("SELECT count(*) FROM applications").query(Integer.class).single()).isZero();
     }
