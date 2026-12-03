@@ -1,6 +1,6 @@
 # Plan 003: Rebalancing and Metrics
 
-Status: DRAFT, awaiting approval | Spec: 003 (approved) | Constitution: 1.2.0
+Status: APPROVED 2026-12-02 | Spec: 003 (approved) | Constitution: 1.2.0
 
 No new dependencies or versions. Test setup and coverage gates are as in plan 001.
 
