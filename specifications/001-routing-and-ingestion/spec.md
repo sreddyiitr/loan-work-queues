@@ -57,7 +57,7 @@ When an application ID arrives on SQS, fetch the application's current data and 
 - **FR-13** Rules are JSON predicates with nested `AND`/`OR` over `state`, `appStatus`, `openTasks`, `loanAmount` and `customerCountry`. Operators: `EQ`, `NEQ`, `IN`, `GT`, `GTE`, `LT`, `LTE`, `CONTAINS`, `IS_EMPTY`.
 - **FR-14** `GET/POST/PUT/DELETE /api/v1/rules`. Invalid fields, operators, value types, or duplicate active `evaluation_order` values return 400.
 - **FR-15** Active rules are cached in memory and refreshed once a change commits. Effective dates are checked at evaluation time.
-- **FR-16** The `FUNDED` and fraud steps (10, 20) are protected: they cannot be edited, disabled, deleted or preceded by another rule.
+- **FR-16** The `FUNDED` and fraud steps (10, 20) are protected: they cannot be edited, disabled, deleted or preceded by another rule. The outbound-call rule (90) is locked: it cannot be edited, disabled or deleted, but other rules may precede it (added with 002).
 - **FR-17** If the matched queue is inactive or outside its effective dates, use `DEFAULT_EXCEPTION_QUEUE`. Fraud and outbound-call applications instead wait in their own queue.
 - **FR-18** `POST /api/v1/rules/simulate` accepts an `applicationId` or a custom payload, plus an optional unsaved rule. It returns the matched rule, target queue and evaluation trace, and writes nothing.
 

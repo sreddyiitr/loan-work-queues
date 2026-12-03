@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import com.loanqueues.orchestrator.ingestion.IngestionService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -89,19 +90,23 @@ class RuleApiIT {
     }
 
     @Test
-    void protectedRulesCannotBeChangedOrPreceded() throws Exception {
+    void lockedRulesCannotBeChangedAndProtectedRulesCannotBePreceded() throws Exception {
+        List<String> locked = new ArrayList<>();
         for (JsonNode rule : json(request(HttpMethod.GET, RULES), 200)) {
-            if (rule.get("isProtected").booleanValue()) {
+            if (rule.get("isLocked").booleanValue()) {
+                locked.add(rule.get("name").stringValue());
                 String url = RULES + "/" + rule.get("id").stringValue();
                 json(supervisor(HttpMethod.PUT, url, rule(500, "APPROVED_QUEUE", false)), 409);
                 json(supervisor(HttpMethod.DELETE, url, null), 409);
             }
         }
+        assertThat(locked).containsExactly("Funded is terminal", "Fraud review or alert", "Funding: outbound call");
+        json(supervisor(HttpMethod.POST, RULES, rule(85, "APPROVED_QUEUE", true)), 201); // may precede outbound call
         for (int order : List.of(5, 15, 20)) {
             json(supervisor(HttpMethod.POST, RULES, rule(order, "APPROVED_QUEUE", true)), 400);
         }
-        assertThat(jdbc.sql("SELECT count(*) FROM routing_rules WHERE is_protected AND is_active")
-                .query(Integer.class).single()).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT count(*) FROM routing_rules WHERE is_locked AND is_active")
+                .query(Integer.class).single()).isEqualTo(3);
     }
 
     @Test

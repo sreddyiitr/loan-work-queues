@@ -13,6 +13,7 @@ public record RuleView(
         String queueName,
         boolean active,
         boolean isProtected,
+        boolean isLocked,
         Instant effectiveStartAt,
         Instant effectiveEndAt,
         String updatedBy,

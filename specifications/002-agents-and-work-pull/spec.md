@@ -27,7 +27,7 @@ Give each agent the most important work they are qualified for, one item at a ti
 - **FR-6** Among eligible queues, take the lowest `priority` number first, then the oldest `assigned_at`.
 - **FR-7** An agent holds at most one `IN_PROGRESS` item, enforced by the database. Asking again returns the item they hold.
 - **FR-8** Pulls use `FOR UPDATE SKIP LOCKED`. Two agents never get the same item.
-- **FR-9** An item in `DEFAULT_EXCEPTION_QUEUE` with open task `OUTBOUND_CALL_STIP` also requires `OUTBOUND_CALL`. This closes the gap left when a supervisor disables the outbound-call rule.
+- **FR-9** An item in `DEFAULT_EXCEPTION_QUEUE` with open task `OUTBOUND_CALL_STIP` also requires `OUTBOUND_CALL`. This covers outbound-call work that reaches an exception queue for any reason.
 - **FR-10** An inactive agent gets 409, an unknown agent 404.
 
 ### Finishing work
@@ -39,6 +39,7 @@ Give each agent the most important work they are qualified for, one item at a ti
 ### Changes to feature 001
 - **FR-15** After work is completed, an event with unchanged application data does not create a new assignment. Today it would, so re-seeding would bring back finished work. A new assignment is created only if the application's data changed after the completion. This refines 001 FR-3 and FR-12.
 - **FR-16** Event processing locks the assignment before it reads the agent. Today both happen in one query, so an event that waits on a concurrent pull may see the item as in progress but with no agent skills, and wrongly take it from a qualified agent.
+- **FR-25** The outbound-call rule is locked: changing, disabling or deleting it returns 409. A supervisor can still place another rule before it, which can send such an application to another queue first (001 FR-7).
 
 ### Queue management
 - **FR-17** `GET/POST/PUT/DELETE /api/v1/queues`. Validates type, positive priority and threshold, known skills and geographies, at least one geography, unique name, and date order.
@@ -61,6 +62,7 @@ A new migration adds:
 - `GENERAL_OPS` to the queues in FR-3.
 - `queue_assignments`: `started_at`, `completed_at`, `last_released_by` (agent), `updated_by`.
 - `queues.updated_by`.
+- `routing_rules.is_locked`, set for the protected rules and the outbound-call rule.
 - `applications.facts_changed_at`, set when routing data changes, not on every sync.
 - Partial unique index on `queue_assignments(assigned_agent_id)` where status is `IN_PROGRESS`.
 
@@ -77,9 +79,10 @@ A new migration adds:
 - **AC-10** An event that waits on a concurrent pull leaves the item with a qualified agent.
 - **AC-11** Each FR-19 and FR-20 guardrail is rejected, and a priority change affects the next pull.
 - **AC-12** All 001 acceptance criteria still pass, and both coverage gates pass.
+- **AC-13** The outbound-call rule cannot be edited, disabled or deleted.
 
 ## 6. Constitution check
-- II: FR-5, FR-9, FR-16, FR-19. III: FR-11, FR-12. IV: FR-7, FR-8, FR-16. V: FR-24. VI: AC-12.
+- II: FR-5, FR-9, FR-16, FR-19, FR-25. III: FR-11, FR-12. IV: FR-7, FR-8, FR-16. V: FR-24. VI: AC-12.
 - **VII, reading approved by the user on 2026-12-02:** "Seeding MUST go through the real SQS pipeline" is read as applying to applications. Agents have no event, so they are written directly to the database.
 
 ## 7. Open for the plan

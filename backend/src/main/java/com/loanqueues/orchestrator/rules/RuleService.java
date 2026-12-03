@@ -82,8 +82,8 @@ public class RuleService {
     }
 
     private void requireChangeable(UUID id) {
-        if (get(id).isProtected()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Protected rules cannot be changed");
+        if (get(id).isLocked()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This rule is locked and cannot be changed");
         }
     }
 

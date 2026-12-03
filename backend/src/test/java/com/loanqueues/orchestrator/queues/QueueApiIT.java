@@ -7,6 +7,7 @@ import com.loanqueues.orchestrator.agents.Agent;
 import com.loanqueues.orchestrator.agents.AgentRepository;
 import com.loanqueues.orchestrator.agents.WorkService;
 import com.loanqueues.orchestrator.seed.AgentSeeder;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,6 +85,36 @@ class QueueApiIT {
         jdbc.sql("UPDATE routing_rules SET queue_id = ?::UUID WHERE evaluation_order = 150")
                 .param(created.get("id").stringValue()).update();
         call(HttpMethod.DELETE, QUEUES + "/" + created.get("id").stringValue(), null, 409); // used by a rule
+    }
+
+    @Test
+    void invalidInputIsRejected() throws Exception {
+        String valid = body("IT_QUEUE", "STANDARD", 5, "", "");
+        String future = "\"effectiveStartAt\":\"2999-01-01T00:00:00Z\",";
+        for (String invalid : List.of(
+                valid.replace("IT_QUEUE", " "),
+                valid.replace("IT_QUEUE", "x".repeat(101)),
+                valid.replace("\"queueType\":\"STANDARD\",", ""),
+                valid.replace("STANDARD", "OTHER"),
+                valid.replace("\"priority\":5,", ""),
+                valid.replace("\"priority\":5", "\"priority\":0"),
+                valid.replace("\"maxDepthThreshold\":10,", ""),
+                valid.replace("\"maxDepthThreshold\":10", "\"maxDepthThreshold\":0"),
+                valid.replace("US_EAST", "MARS"),
+                valid.replace("\"US_CENTRAL\",\"US_EAST\"", ""),
+                body("IT_QUEUE", "STANDARD", 5, "", "\"status\":\"EXPIRED\","),
+                body("IT_QUEUE", "STANDARD", 5, "", future + "\"effectiveEndAt\":\"2020-01-01T00:00:00Z\","))) {
+            call(HttpMethod.POST, QUEUES, invalid, 400);
+        }
+        call(HttpMethod.POST, QUEUES, body("IT_QUEUE", "STANDARD", 5, "",
+                future + "\"effectiveEndAt\":\"2999-01-02T00:00:00Z\",\"relaxable\":true,"), 201);
+        String exception = "DEFAULT_EXCEPTION_QUEUE";
+        call(HttpMethod.PUT, url(exception), body(exception, "EXCEPTION", 120, "\"GENERAL_OPS\"", future), 409);
+        call(HttpMethod.PUT, url(exception), body(exception, "EXCEPTION", 120, "\"GENERAL_OPS\"",
+                "\"effectiveEndAt\":\"2999-01-01T00:00:00Z\","), 409);
+        call(HttpMethod.PUT, url(exception), body(exception, "EXCEPTION", 119, "\"GENERAL_OPS\"", ""), 200);
+        call(HttpMethod.PUT, url("APPROVED_QUEUE"), body("APPROVED_QUEUE", "FRAUD", 100, "", ""), 409);
+        call(HttpMethod.GET, QUEUES + "/" + UUID.randomUUID() + "/eligible-agents", null, 404);
     }
 
     @Test
