@@ -2,6 +2,8 @@
 
 Routes auto loan applications to the right work queue, gives agents only work they are qualified for, and lets supervisors manage queues, rules and rebalancing.
 
+![One-minute captioned tour: dashboard, queues, rules, rebalancing and agent work](docs/demo.webp)
+
 > **Local use only.** There is no login: access is decided by the `X-Role` and `X-User` headers, which anyone can set. All data is synthetic.
 
 ## What it does, in plain English
