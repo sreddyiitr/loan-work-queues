@@ -1,6 +1,6 @@
 # Plan 001: Routing and Ingestion
 
-Status: DRAFT, awaiting approval | Spec: 001 (approved) | Constitution: 1.0.0
+Status: APPROVED 2026-12-02 | Spec: 001 (approved) | Constitution: 1.0.0
 
 ## 1. Versions
 
@@ -14,10 +14,10 @@ Status: DRAFT, awaiting approval | Spec: 001 (approved) | Constitution: 1.0.0
 | Floci | `floci/floci@sha256:8e4febf54c41f18b68d7970e81143fea68ed5f50c54688fae0f23a122587a7b5` |
 | JaCoCo | 0.8.16 |
 
-`my_spec.md` says Boot 3.x, whose open-source support has ended. Spring Cloud AWS 4.2.2 on Boot 4.1.3 is unverified; T02 proves it. Fallback: Boot 4.0.10.
+`my_spec.md` says Boot 3.x, whose open-source support has ended. T02 verified Spring Cloud AWS 4.2.2 on Boot 4.1.3 with Floci.
 
 ## 2. Runtime
-- Docker Compose runs PostgreSQL (5432), WireMock (8089) and Floci (4566), bound to 127.0.0.1. The backend runs on the laptop (8080).
+- Docker Compose runs PostgreSQL (5433, as 5432 is often taken by a local install), WireMock (8089) and Floci (4566), bound to 127.0.0.1. The backend runs on the laptop (8080).
 - Floci must stay on 4566, because its queue URLs contain `localhost:4566`.
 - Functional tests use the same Compose stack, with their own database (`queue_it`) and SQS queues (`it-` prefix). No Testcontainers: random ports conflict with Floci's queue URLs.
 

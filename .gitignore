@@ -1,0 +1,9 @@
+target/
+node_modules/
+dist/
+coverage/
+.idea/
+.vscode/
+.DS_Store
+.env
+.claude/settings.local.json
