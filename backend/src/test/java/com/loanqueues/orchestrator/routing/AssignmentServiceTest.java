@@ -32,7 +32,15 @@ class AssignmentServiceTest {
     void createsAssignmentWhenNoneIsActive() {
         RoutingDecision decision = to(UUID.randomUUID());
         service.apply(APP, decision);
+        verify(repository).isWorkFinished(APP);
         verify(repository).create(APP, decision.queue().id(), RULE);
+    }
+
+    @Test
+    void finishedWorkIsNotCreatedAgain() {
+        when(repository.isWorkFinished(APP)).thenReturn(true);
+        service.apply(APP, to(UUID.randomUUID()));
+        verify(repository).isWorkFinished(APP);
     }
 
     @Test

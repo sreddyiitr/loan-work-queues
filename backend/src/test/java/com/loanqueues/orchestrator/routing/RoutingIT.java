@@ -104,6 +104,8 @@ class RoutingIT {
     }
 
     private void process(String status, String... tasks) {
+        jdbc.sql("UPDATE applications SET facts_changed_at = clock_timestamp() WHERE application_id = ?")
+                .param(APP).update();
         assignments.apply(APP, routing.route(new ApplicationFacts("TX", status, List.of(tasks), null, "US")));
     }
 

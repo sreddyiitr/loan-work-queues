@@ -1,6 +1,6 @@
 # Plan 002: Agents and Work Pull
 
-Status: DRAFT, awaiting approval | Spec: 002 (approved) | Constitution: 1.1.0
+Status: APPROVED 2026-12-02 | Spec: 002 (approved) | Constitution: 1.1.0
 
 No new dependencies or versions. Test setup and coverage gates are as in plan 001.
 

@@ -17,15 +17,35 @@ public class AssignmentRepository {
         this.jdbc = jdbc;
     }
 
-    /** Locks the row until the transaction ends, so agents and rebalancing cannot change it meanwhile. */
+    /**
+     * Locks the row until the transaction ends, so agents and rebalancing cannot change it meanwhile.
+     * The agent is read in a second statement: after waiting for a lock, a join in the first one could
+     * still return the agent (or lack of one) from before the wait.
+     */
     public Optional<ActiveAssignment> lockActive(String applicationId) {
+        return jdbc.sql("""
+                SELECT id FROM queue_assignments
+                WHERE application_id = ? AND assignment_status <> 'COMPLETED'
+                FOR UPDATE""").param(applicationId).query(UUID.class).optional().map(this::read);
+    }
+
+    private ActiveAssignment read(UUID id) {
         return jdbc.sql("""
                 SELECT qa.id, qa.queue_id, qa.matched_rule_id, qa.assignment_status = 'IN_PROGRESS' AS in_progress,
                        COALESCE(a.certified_skills, '{}') AS agent_skills, a.geography
                 FROM queue_assignments qa
                 LEFT JOIN agents a ON a.id = qa.assigned_agent_id
-                WHERE qa.application_id = ? AND qa.assignment_status <> 'COMPLETED'
-                FOR UPDATE OF qa""").param(applicationId).query(AssignmentRepository::map).optional();
+                WHERE qa.id = ?""").param(id).query(AssignmentRepository::map).single();
+    }
+
+    /** True if work was completed and the application's routing data has not changed since (002 FR-15). */
+    public boolean isWorkFinished(String applicationId) {
+        return jdbc.sql("""
+                SELECT EXISTS (
+                    SELECT 1 FROM queue_assignments qa
+                    JOIN applications a ON a.application_id = qa.application_id
+                    WHERE a.application_id = ? AND qa.completed_at >= a.facts_changed_at)""")
+                .param(applicationId).query(Boolean.class).single();
     }
 
     public void create(String applicationId, UUID queueId, UUID ruleId) {
@@ -51,7 +71,7 @@ public class AssignmentRepository {
     public void complete(UUID id) {
         jdbc.sql("""
                 UPDATE queue_assignments
-                SET assignment_status = 'COMPLETED', updated_at = now(), version = version + 1
+                SET assignment_status = 'COMPLETED', completed_at = clock_timestamp(), updated_at = now(), version = version + 1
                 WHERE id = ?""").param(id).update();
     }
 
