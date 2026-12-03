@@ -20,6 +20,11 @@ import com.loanqueues.orchestrator.agents.WorkItem;
 import com.loanqueues.orchestrator.agents.WorkService;
 import com.loanqueues.orchestrator.queues.QueueController;
 import com.loanqueues.orchestrator.queues.QueueService;
+import com.loanqueues.orchestrator.rebalance.MetricsService;
+import com.loanqueues.orchestrator.rebalance.PolicyController;
+import com.loanqueues.orchestrator.rebalance.PolicyService;
+import com.loanqueues.orchestrator.rebalance.RebalanceController;
+import com.loanqueues.orchestrator.rebalance.RebalanceService;
 import com.loanqueues.orchestrator.rules.InvalidRuleException;
 import com.loanqueues.orchestrator.rules.RuleController;
 import com.loanqueues.orchestrator.rules.RuleService;
@@ -49,9 +54,13 @@ class WebLayerTest {
     private final AgentRepository agents = mock();
     private final WorkService work = mock();
     private final QueueService queues = mock();
+    private final MetricsService metrics = mock();
+    private final RebalanceService rebalances = mock();
+    private final PolicyService policies = mock();
     private final MockMvc mvc = MockMvcBuilders
             .standaloneSetup(new RuleController(rules), new SimulationController(simulation), new SeedController(seeder),
-                    new AgentController(agents, work), new QueueController(queues))
+                    new AgentController(agents, work), new QueueController(queues),
+                    new RebalanceController(metrics, rebalances), new PolicyController(policies))
             .setControllerAdvice(new ApiErrors())
             .addInterceptors(new RoleCheck())
             .build();
@@ -121,6 +130,28 @@ class WebLayerTest {
         mvc.perform(supervisor(put(url + "/" + ID))).andExpect(status().isOk());
         mvc.perform(supervisor(delete(url + "/" + ID))).andExpect(status().isNoContent());
         verify(queues).delete(ID, "sam");
+    }
+
+    @Test
+    void rebalancingNeedsSupervisorButReadsAreOpen() throws Exception {
+        mvc.perform(get("/api/v1/queues/metrics")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/rebalance-audit-logs")).andExpect(status().isOk());
+        mvc.perform(json(post("/api/v1/queues/rebalance"))).andExpect(status().isForbidden());
+        verify(rebalances).latestLogs();
+        mvc.perform(supervisor(post("/api/v1/queues/rebalance"))).andExpect(status().isOk());
+        verify(rebalances).run(any(), eq("sam"));
+    }
+
+    @Test
+    void policyEndpoints() throws Exception {
+        String url = "/api/v1/skill-relaxation-policies";
+        mvc.perform(get(url)).andExpect(status().isOk());
+        mvc.perform(json(post(url))).andExpect(status().isForbidden());
+        mvc.perform(json(put(url + "/" + ID))).andExpect(status().isForbidden());
+        mvc.perform(supervisor(post(url))).andExpect(status().isCreated());
+        mvc.perform(supervisor(put(url + "/" + ID))).andExpect(status().isOk());
+        verify(policies).create(any(), eq("sam"));
+        verify(policies).update(eq(ID), any(), eq("sam"));
     }
 
     @Test

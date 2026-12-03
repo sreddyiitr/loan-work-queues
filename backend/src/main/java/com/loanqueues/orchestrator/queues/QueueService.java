@@ -22,7 +22,7 @@ public class QueueService {
     private static final Set<String> SKILLS = Set.of("PROOF_OF_INCOME", "PROOF_OF_RESIDENCE", "GAP_STIP",
             "ID_VERIFICATION", "OUTBOUND_CALL", "FRAUD_INVESTIGATION", "CLEAN_FUNDING", "GENERAL_OPS",
             "STIPULATIONS_GENERALIST");
-    private static final Set<String> GEOGRAPHIES =
+    public static final Set<String> GEOGRAPHIES =
             Set.of("US_CENTRAL", "US_EAST", "US_WEST", "LATAM_NEARSHORE", "APAC_OPS");
     private static final Set<String> NEVER_RELAXED = Set.of("FRAUD_INVESTIGATION", "OUTBOUND_CALL");
     /** Routing and relaxation depend on these queues requiring these skills, so they must never be removed. */

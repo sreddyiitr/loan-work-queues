@@ -32,8 +32,10 @@ public class AssignmentRepository {
     private ActiveAssignment read(UUID id) {
         return jdbc.sql("""
                 SELECT qa.id, qa.queue_id, qa.matched_rule_id, qa.assignment_status = 'IN_PROGRESS' AS in_progress,
+                       COALESCE(qa.rebalanced_at > app.facts_changed_at, FALSE) AS rebalanced,
                        COALESCE(a.certified_skills, '{}') AS agent_skills, a.geography
                 FROM queue_assignments qa
+                JOIN applications app ON app.application_id = qa.application_id
                 LEFT JOIN agents a ON a.id = qa.assigned_agent_id
                 WHERE qa.id = ?""").param(id).query(AssignmentRepository::map).single();
     }
@@ -58,7 +60,7 @@ public class AssignmentRepository {
         jdbc.sql("""
                 UPDATE queue_assignments
                 SET queue_id = ?, matched_rule_id = ?, assignment_status = 'READY', assigned_agent_id = NULL,
-                    started_at = NULL, updated_by = 'system',
+                    started_at = NULL, rebalanced_at = NULL, updated_by = 'system',
                     is_skill_relaxed = FALSE, assigned_at = now(), updated_at = now(), version = version + 1
                 WHERE id = ?""").params(queueId, ruleId, id).update();
     }
@@ -83,6 +85,7 @@ public class AssignmentRepository {
                 rs.getObject("queue_id", UUID.class),
                 rs.getObject("matched_rule_id", UUID.class),
                 rs.getBoolean("in_progress"),
+                rs.getBoolean("rebalanced"),
                 Set.of((String[]) rs.getArray("agent_skills").getArray()),
                 rs.getString("geography"));
     }

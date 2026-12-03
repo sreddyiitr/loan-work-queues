@@ -20,7 +20,8 @@ class AssignmentServiceTest {
     private static final RoutingDecision CLOSE = new RoutingDecision(null, RULE);
 
     private final AssignmentRepository repository = mock();
-    private final AssignmentService service = new AssignmentService(repository);
+    private final RoutingService routing = mock();
+    private final AssignmentService service = new AssignmentService(repository, routing);
 
     @AfterEach
     void nothingElseChanged() {
@@ -111,9 +112,30 @@ class AssignmentServiceTest {
         verify(repository).moveToReady(ID, decision.queue().id(), RULE);
     }
 
+    @Test
+    void rebalancedWorkStaysIfItMay() {
+        rebalanced();
+        RoutingDecision decision = to(UUID.randomUUID());
+        when(routing.mayStay(OLD_QUEUE, decision.queue())).thenReturn(true);
+        service.apply(APP, decision);
+    }
+
+    @Test
+    void rebalancedWorkMovesIfItMayNotStay() {
+        rebalanced();
+        RoutingDecision decision = to(UUID.randomUUID());
+        service.apply(APP, decision);
+        verify(repository).moveToReady(ID, decision.queue().id(), RULE);
+    }
+
+    private void rebalanced() {
+        when(repository.lockActive(APP))
+                .thenReturn(Optional.of(new ActiveAssignment(ID, OLD_QUEUE, RULE, false, true, Set.of(), null)));
+    }
+
     private void ready(UUID ruleId) {
         when(repository.lockActive(APP))
-                .thenReturn(Optional.of(new ActiveAssignment(ID, OLD_QUEUE, ruleId, false, Set.of(), null)));
+                .thenReturn(Optional.of(new ActiveAssignment(ID, OLD_QUEUE, ruleId, false, false, Set.of(), null)));
     }
 
     private void inProgress(String... agentSkills) {
@@ -122,7 +144,8 @@ class AssignmentServiceTest {
 
     private void inProgressIn(String geography, String... agentSkills) {
         when(repository.lockActive(APP))
-                .thenReturn(Optional.of(new ActiveAssignment(ID, OLD_QUEUE, RULE, true, Set.of(agentSkills), geography)));
+                .thenReturn(Optional.of(
+                        new ActiveAssignment(ID, OLD_QUEUE, RULE, true, false, Set.of(agentSkills), geography)));
     }
 
     private static RoutingDecision to(UUID queueId, String... skills) {

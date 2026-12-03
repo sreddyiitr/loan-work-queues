@@ -62,7 +62,10 @@ public class WorkService {
         }
     }
 
-    /** Hands the item back, re-routed from stored data (FR-12). A supervisor may do this for any agent. */
+    /**
+     * Hands the item back, re-routed from stored data (FR-12) unless a rebalance put it where it is (003 FR-16).
+     * A supervisor may do this for any agent.
+     */
     @Transactional
     public void release(UUID agentId, UUID assignmentId, String user, boolean supervisor) {
         Agent agent = agents.find(agentId).orElseThrow(() -> unknownAgent(agentId));
@@ -72,12 +75,13 @@ public class WorkService {
             requireSelf(agent, user);
         }
         String applicationId = lockApplication(assignmentId);
-        lockHeld(assignmentId, agentId);
+        HeldItem item = lockHeld(assignmentId, agentId);
         RoutingDecision decision = routing.route(applications.findFacts(applicationId));
         if (decision.closesApplication()) {
             work.complete(assignmentId, user);
         } else {
-            work.release(assignmentId, decision.queue().id(), decision.ruleId(), user);
+            boolean stays = item.rebalanced() && routing.mayStay(item.queueId(), decision.queue());
+            work.release(assignmentId, stays ? item.queueId() : decision.queue().id(), decision.ruleId(), user);
         }
     }
 

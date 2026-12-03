@@ -48,10 +48,10 @@ Show supervisors where work is piling up, and let them move waiting work safely 
 ### Moved work stays where it was put
 - **FR-15** A repeated event leaves a rebalanced `READY` item in its queue until the application's data changes, or that queue becomes unavailable. This refines 001 FR-10.
 - **FR-16** Releasing a rebalanced item returns it to the queue it was pulled from, under the same two conditions. This refines 002 FR-12.
-- **FR-17** Closing on `FUNDED`, and pulling fraud and outbound-call work back from unqualified agents, are unaffected.
+- **FR-17** Closing on `FUNDED`, and pulling fraud and outbound-call work back from unqualified agents, are unaffected. If a rule change turns a rebalanced item into fraud or outbound-call work, it moves unless its current queue is at least as strict on skills and geographies. (Clarified 2026-12-02, approved by the user.)
 
 ### Policies
-- **FR-18** `GET/POST/PUT /api/v1/skill-relaxation-policies`: source queue, fallback queue, allowed geographies, trigger threshold, active flag. At most one active policy per source. FR-10 and FR-13 are checked on save and again on use.
+- **FR-18** `GET/POST/PUT /api/v1/skill-relaxation-policies`: source queue, fallback queue, allowed geographies, trigger threshold, active flag. At most one active policy per source. FR-10 and FR-13 are checked on save and again on use. Inactive policies are not checked on save, so that one that became unsafe can be switched off. (Clarified 2026-12-02, approved by the user.)
 - **FR-19** Two policies are seeded, both to `GENERAL_STIPULATIONS_QUEUE` and for all geographies: `PROOF_OF_INCOME_QUEUE` (trigger 40) and `PROOF_OF_RESIDENCE_QUEUE` (trigger 25).
 
 ### Audit and metrics
