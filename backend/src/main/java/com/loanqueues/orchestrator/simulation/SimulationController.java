@@ -1,6 +1,6 @@
 package com.loanqueues.orchestrator.simulation;
 
-import com.loanqueues.orchestrator.config.SupervisorOnly;
+import com.loanqueues.orchestrator.config.RequiresRole;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,7 +14,7 @@ public class SimulationController {
         this.simulation = simulation;
     }
 
-    @SupervisorOnly
+    @RequiresRole("SUPERVISOR")
     @PostMapping("/api/v1/rules/simulate")
     public SimulationResponse simulate(@RequestBody SimulationRequest request) {
         return simulation.simulate(request);

@@ -10,13 +10,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class QueueRepository {
 
+    /** SQL condition on a queue with alias q: open for work right now. */
+    public static final String IS_AVAILABLE = """
+            (q.status = 'ACTIVE'
+             AND (q.effective_start_at IS NULL OR q.effective_start_at <= now())
+             AND (q.effective_end_at IS NULL OR q.effective_end_at > now()))""";
+
     private static final String SELECT = """
-            SELECT id, name, required_skills, allowed_agent_geographies,
-                   status = 'ACTIVE'
-                   AND (effective_start_at IS NULL OR effective_start_at <= now())
-                   AND (effective_end_at IS NULL OR effective_end_at > now()) AS available
-            FROM queues
-            """;
+            SELECT q.id, q.name, q.required_skills, q.allowed_agent_geographies, %s AS available
+            FROM queues q
+            """.formatted(IS_AVAILABLE);
 
     private final JdbcClient jdbc;
 

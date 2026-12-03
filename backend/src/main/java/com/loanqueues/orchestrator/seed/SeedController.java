@@ -1,6 +1,6 @@
 package com.loanqueues.orchestrator.seed;
 
-import com.loanqueues.orchestrator.config.SupervisorOnly;
+import com.loanqueues.orchestrator.config.RequiresRole;
 import java.util.Map;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -19,7 +19,7 @@ public class SeedController {
     }
 
     /** 202 because the events are processed after the response. */
-    @SupervisorOnly
+    @RequiresRole("SUPERVISOR")
     @PostMapping("/api/v1/admin/seed-test-data")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Integer> seed() {
