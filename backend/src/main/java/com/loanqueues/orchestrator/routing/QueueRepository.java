@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 public class QueueRepository {
 
     private static final String SELECT = """
-            SELECT id, name, required_skills,
+            SELECT id, name, required_skills, allowed_agent_geographies,
                    status = 'ACTIVE'
                    AND (effective_start_at IS NULL OR effective_start_at <= now())
                    AND (effective_end_at IS NULL OR effective_end_at > now()) AS available
@@ -37,6 +37,7 @@ public class QueueRepository {
                 rs.getObject("id", UUID.class),
                 rs.getString("name"),
                 rs.getBoolean("available"),
-                Set.of((String[]) rs.getArray("required_skills").getArray()));
+                Set.of((String[]) rs.getArray("required_skills").getArray()),
+                Set.of((String[]) rs.getArray("allowed_agent_geographies").getArray()));
     }
 }

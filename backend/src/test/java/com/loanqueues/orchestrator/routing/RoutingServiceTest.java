@@ -81,6 +81,6 @@ class RoutingServiceTest {
     }
 
     private static WorkQueue queue(boolean available, String... skills) {
-        return new WorkQueue(UUID.randomUUID(), "queue", available, Set.of(skills));
+        return new WorkQueue(UUID.randomUUID(), "queue", available, Set.of(skills), Set.of("US_EAST"));
     }
 }

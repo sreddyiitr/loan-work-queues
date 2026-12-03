@@ -21,7 +21,7 @@ public class AssignmentRepository {
     public Optional<ActiveAssignment> lockActive(String applicationId) {
         return jdbc.sql("""
                 SELECT qa.id, qa.queue_id, qa.matched_rule_id, qa.assignment_status = 'IN_PROGRESS' AS in_progress,
-                       COALESCE(a.certified_skills, '{}') AS agent_skills
+                       COALESCE(a.certified_skills, '{}') AS agent_skills, a.geography
                 FROM queue_assignments qa
                 LEFT JOIN agents a ON a.id = qa.assigned_agent_id
                 WHERE qa.application_id = ? AND qa.assignment_status <> 'COMPLETED'
@@ -61,6 +61,7 @@ public class AssignmentRepository {
                 rs.getObject("queue_id", UUID.class),
                 rs.getObject("matched_rule_id", UUID.class),
                 rs.getBoolean("in_progress"),
-                Set.of((String[]) rs.getArray("agent_skills").getArray()));
+                Set.of((String[]) rs.getArray("agent_skills").getArray()),
+                rs.getString("geography"));
     }
 }

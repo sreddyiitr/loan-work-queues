@@ -8,7 +8,7 @@ Status: APPROVED 2026-12-02. Do in order. A task is done when its tests pass.
 - [x] **T04 Rule engine:** predicate model, validator, evaluator, trace. Done: unit tests cover all operators and the default rules. (FR-6, FR-13)
 - [x] **T05 Test data:** generator and committed WireMock mappings. Done: counts match `my_spec.md`; the drift test passes. (FR-21, FR-22)
 - [x] **T06 Routing and assignment:** rule cache, queue availability, all transitions. Done: AC-3 and AC-4 pass at service level. (FR-7, FR-9 to FR-12, FR-15, FR-17)
-- [ ] **T07 Ingestion:** API client, listener, locking, dead-letter queue. Done: AC-3 to AC-6 and AC-10 pass end to end. (FR-1 to FR-5, FR-8)
+- [x] **T07 Ingestion:** API client, listener, locking, dead-letter queue. Done: AC-3 to AC-6 and AC-10 pass end to end. (FR-1 to FR-5, FR-8)
 - [ ] **T08 Rules API:** CRUD, protected rules, role header, cache refresh. Done: AC-7 and AC-9 pass. (FR-14 to FR-16, FR-19)
 - [ ] **T09 Simulation:** Done: AC-8 passes. (FR-18)
 - [ ] **T10 Seeder:** startup and endpoint. Done: AC-1 and AC-2 pass. (FR-23)

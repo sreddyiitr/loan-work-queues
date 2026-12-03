@@ -16,3 +16,10 @@ spring:
       credentials:
         access-key: test
         secret-key: test
+external-api:
+  base-url: http://localhost:8089
+ingestion:
+  queue: auto-loan-events-queue
+  dead-letter-queue: auto-loan-events-dlq
+  visibility-timeout-seconds: 30
+  max-receive-count: 3

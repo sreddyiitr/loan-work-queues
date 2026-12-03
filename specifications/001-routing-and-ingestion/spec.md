@@ -1,6 +1,6 @@
 # Spec 001: Routing and Ingestion
 
-Status: APPROVED 2026-12-02 | Constitution: 1.0.0
+Status: APPROVED 2026-12-02 (FR-11 and AC-4 amended the same day: geography check added) | Constitution: 1.0.0
 
 ## 1. Goal
 When an application ID arrives on SQS, fetch the application's current data and place it in exactly one correct queue, or close it if funded.
@@ -50,7 +50,7 @@ When an application ID arrives on SQS, fetch the application's current data and 
 - **FR-10** If a `READY` application now matches another queue, move it. If it matches the same queue, keep its original `assigned_at`.
 - **FR-11** An `IN_PROGRESS` application stays with its agent when its data changes, except:
   - `FUNDED`: complete the assignment.
-  - New target is the fraud or outbound-call queue and the agent lacks `FRAUD_INVESTIGATION` or `OUTBOUND_CALL` respectively: return it to `READY` in the new queue with no agent.
+  - New target is the fraud or outbound-call queue and the agent lacks `FRAUD_INVESTIGATION` or `OUTBOUND_CALL` respectively, or is outside the queue's allowed geographies: return it to `READY` in the new queue with no agent.
 - **FR-12** An application reopened after `FUNDED` gets a new assignment. The completed one is kept as history.
 
 ### Rules
@@ -96,7 +96,7 @@ The `agents` table is needed by FR-11. Its 25 seeded agents come in 002.
 
 - **AC-2** Seeding twice gives the same counts and unchanged `assigned_at` values.
 - **AC-3** A queued application that becomes `FUNDED` has its assignment completed, whether `READY` or `IN_PROGRESS`.
-- **AC-4** An `IN_PROGRESS` application that becomes `FRAUD_REVIEW` leaves an uncertified agent but stays with a certified one.
+- **AC-4** An `IN_PROGRESS` application that becomes `FRAUD_REVIEW` leaves an agent who lacks the skill or is outside the allowed geographies, and stays with an agent who meets both.
 - **AC-5** Two concurrent events for one application leave one active assignment.
 - **AC-6** An unknown application ID reaches the dead-letter queue and creates no assignment.
 - **AC-7** A rule change applies to the next event without a restart.

@@ -31,8 +31,8 @@ public class AssignmentService {
 
     private void applyToInProgress(ActiveAssignment current, RoutingDecision decision) {
         WorkQueue target = decision.queue();
-        // Work stays with its agent unless it became fraud or outbound-call work they are not certified for
-        if (!current.agentSkills().containsAll(target.restrictedSkills())) {
+        // Work stays with its agent unless it became fraud or outbound-call work they may not handle
+        if (target.isRestricted() && !target.accepts(current.agentSkills(), current.agentGeography())) {
             assignments.moveToReady(current.id(), target.id(), decision.ruleId());
         }
     }

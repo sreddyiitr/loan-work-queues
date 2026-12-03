@@ -2,19 +2,19 @@ package com.loanqueues.orchestrator.routing;
 
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /** A queue as routing sees it. {@code available} means active and within its effective dates. */
-public record WorkQueue(UUID id, String name, boolean available, Set<String> requiredSkills) {
+public record WorkQueue(
+        UUID id, String name, boolean available, Set<String> requiredSkills, Set<String> allowedGeographies) {
 
     private static final Set<String> RESTRICTED_SKILLS = Set.of("FRAUD_INVESTIGATION", "OUTBOUND_CALL");
 
-    /** Skills that must never be bypassed, whatever happens to the work (constitution II). */
-    public Set<String> restrictedSkills() {
-        return requiredSkills.stream().filter(RESTRICTED_SKILLS::contains).collect(Collectors.toUnmodifiableSet());
+    /** Fraud and outbound-call queues: their work must never reach an unqualified agent (constitution II). */
+    public boolean isRestricted() {
+        return requiredSkills.stream().anyMatch(RESTRICTED_SKILLS::contains);
     }
 
-    public boolean isRestricted() {
-        return !restrictedSkills().isEmpty();
+    public boolean accepts(Set<String> agentSkills, String agentGeography) {
+        return agentSkills.containsAll(requiredSkills) && allowedGeographies.contains(agentGeography);
     }
 }

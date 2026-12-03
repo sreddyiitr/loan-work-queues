@@ -36,7 +36,7 @@ Data access is Spring `JdbcClient` with plain SQL, which suits `TEXT[]`, `JSONB`
 
 ## 4. Key decisions
 1. **Event flow:** in one transaction, take `pg_advisory_xact_lock` on the application ID, fetch both APIs, upsert, route, assign. Fetching inside the lock stops an older response overwriting a newer one. HTTP timeouts are 2s connect and 3s read; listener concurrency is 10 and the connection pool is 20.
-2. **Retries:** any exception leaves the message unacknowledged. Visibility timeout 30s (1s in tests), `maxReceiveCount` 3, then the dead-letter queue.
+2. **Retries:** any exception leaves the message unacknowledged. Visibility timeout 30s (2s in tests), `maxReceiveCount` 3, then the dead-letter queue.
 3. **Rule engine:** pure Java with no Spring or database access, so simulation and live routing share the same code. It returns the match and the trace.
 4. **Rule refresh:** reload the cache after commit, before the API responds. This assumes one service instance; more would need `LISTEN/NOTIFY`.
 5. **Rule deletion:** soft delete (`deleted_at`, and inactive), so `matched_rule_id` history survives.

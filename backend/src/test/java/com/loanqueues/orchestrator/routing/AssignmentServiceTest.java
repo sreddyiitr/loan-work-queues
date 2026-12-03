@@ -95,17 +95,29 @@ class AssignmentServiceTest {
         service.apply(APP, to(UUID.randomUUID(), "OUTBOUND_CALL"));
     }
 
+    @Test
+    void inProgressWorkLeavesCertifiedAgentOutsideAllowedGeography() {
+        inProgressIn("APAC_OPS", "FRAUD_INVESTIGATION");
+        RoutingDecision decision = to(UUID.randomUUID(), "FRAUD_INVESTIGATION");
+        service.apply(APP, decision);
+        verify(repository).moveToReady(ID, decision.queue().id(), RULE);
+    }
+
     private void ready(UUID ruleId) {
         when(repository.lockActive(APP))
-                .thenReturn(Optional.of(new ActiveAssignment(ID, OLD_QUEUE, ruleId, false, Set.of())));
+                .thenReturn(Optional.of(new ActiveAssignment(ID, OLD_QUEUE, ruleId, false, Set.of(), null)));
     }
 
     private void inProgress(String... agentSkills) {
+        inProgressIn("US_EAST", agentSkills);
+    }
+
+    private void inProgressIn(String geography, String... agentSkills) {
         when(repository.lockActive(APP))
-                .thenReturn(Optional.of(new ActiveAssignment(ID, OLD_QUEUE, RULE, true, Set.of(agentSkills))));
+                .thenReturn(Optional.of(new ActiveAssignment(ID, OLD_QUEUE, RULE, true, Set.of(agentSkills), geography)));
     }
 
     private static RoutingDecision to(UUID queueId, String... skills) {
-        return new RoutingDecision(new WorkQueue(queueId, "queue", true, Set.of(skills)), RULE);
+        return new RoutingDecision(new WorkQueue(queueId, "queue", true, Set.of(skills), Set.of("US_EAST")), RULE);
     }
 }
