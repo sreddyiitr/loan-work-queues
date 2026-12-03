@@ -58,6 +58,7 @@ public class AssignmentRepository {
         jdbc.sql("""
                 UPDATE queue_assignments
                 SET queue_id = ?, matched_rule_id = ?, assignment_status = 'READY', assigned_agent_id = NULL,
+                    started_at = NULL, updated_by = 'system',
                     is_skill_relaxed = FALSE, assigned_at = now(), updated_at = now(), version = version + 1
                 WHERE id = ?""").params(queueId, ruleId, id).update();
     }
@@ -71,7 +72,8 @@ public class AssignmentRepository {
     public void complete(UUID id) {
         jdbc.sql("""
                 UPDATE queue_assignments
-                SET assignment_status = 'COMPLETED', completed_at = clock_timestamp(), updated_at = now(), version = version + 1
+                SET assignment_status = 'COMPLETED', completed_at = clock_timestamp(),
+                    updated_by = 'system', updated_at = now(), version = version + 1
                 WHERE id = ?""").param(id).update();
     }
 

@@ -31,7 +31,7 @@ Give each agent the most important work they are qualified for, one item at a ti
 - **FR-10** An inactive agent gets 409, an unknown agent 404.
 
 ### Finishing work
-- **FR-11** `POST /api/v1/agents/{agentId}/work/{assignmentId}/complete` sets the item to `COMPLETED` and keeps the agent on it for history. If the application's stored data now routes to a different queue, a new `READY` assignment is created there.
+- **FR-11** `POST /api/v1/agents/{agentId}/work/{assignmentId}/complete` sets the item to `COMPLETED` and keeps the agent on it for history. If the application's data changed while the agent held the item and now routes to a different queue, a new `READY` assignment is created there.
 - **FR-12** `POST /api/v1/agents/{agentId}/work/{assignmentId}/release` re-routes the item from its stored data and returns it to `READY`. It keeps its waiting time if the queue is unchanged.
 - **FR-13** A released item is offered to the agent who held it only when they have no other eligible work.
 - **FR-14** Completing or releasing an item the agent does not hold returns 409.
@@ -47,7 +47,7 @@ Give each agent the most important work they are qualified for, one item at a ti
   - `FRAUD_SPECIALIST_QUEUE` must keep `FRAUD_INVESTIGATION`, and `OUTBOUND_CALL_QUEUE` must keep `OUTBOUND_CALL`.
   - A queue requiring either skill cannot be relaxable.
   - `DEFAULT_EXCEPTION_QUEUE` cannot be deactivated or given dates.
-  - The seeded queues cannot be renamed or deleted.
+  - The seeded queues cannot be renamed, deleted or given another type.
 - **FR-20** A queue referenced by any rule or assignment cannot be deleted (409). Deactivate it instead.
 - **FR-21** `GET /api/v1/queues/{queueId}/eligible-agents` lists active agents who meet its skills and geographies.
 - **FR-22** Queue changes apply to the next pull and the next event.
@@ -59,7 +59,7 @@ Give each agent the most important work they are qualified for, one item at a ti
 ## 4. Data
 A new migration adds:
 - `GENERAL_OPS` to the queues in FR-3.
-- `queue_assignments`: `completed_at`, `last_released_by` (agent), `updated_by`.
+- `queue_assignments`: `started_at`, `completed_at`, `last_released_by` (agent), `updated_by`.
 - `queues.updated_by`.
 - `applications.facts_changed_at`, set when routing data changes, not on every sync.
 - Partial unique index on `queue_assignments(assigned_agent_id)` where status is `IN_PROGRESS`.

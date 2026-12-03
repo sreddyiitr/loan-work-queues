@@ -29,6 +29,13 @@ public class AgentRepository {
         return jdbc.sql(SELECT + "WHERE id = ?").param(id).query(AgentRepository::map).optional();
     }
 
+    /** Active agents with the queue's skills and an allowed geography. */
+    public List<Agent> findEligible(UUID queueId) {
+        return jdbc.sql(SELECT + """
+                WHERE id IN (SELECT agent_id FROM agent_queue_eligibility WHERE queue_id = ?)
+                ORDER BY agent_code""").param(queueId).query(AgentRepository::map).list();
+    }
+
     /** Makes simultaneous requests of one agent take turns. Does not block foreign key checks. */
     public Optional<Agent> lock(UUID id) {
         return jdbc.sql(SELECT + "WHERE id = ? FOR NO KEY UPDATE").param(id).query(AgentRepository::map).optional();

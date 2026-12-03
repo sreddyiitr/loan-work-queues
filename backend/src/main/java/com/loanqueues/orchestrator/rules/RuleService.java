@@ -1,5 +1,6 @@
 package com.loanqueues.orchestrator.rules;
 
+import com.loanqueues.orchestrator.config.UserHeader;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
@@ -32,7 +33,7 @@ public class RuleService {
     }
 
     public RuleView create(RuleRequest request, String user) {
-        requireUser(user);
+        UserHeader.check(user);
         validate(request);
         UUID id;
         try {
@@ -45,7 +46,7 @@ public class RuleService {
     }
 
     public RuleView update(UUID id, RuleRequest request, String user) {
-        requireUser(user);
+        UserHeader.check(user);
         requireChangeable(id);
         validate(request);
         try {
@@ -58,7 +59,7 @@ public class RuleService {
     }
 
     public void delete(UUID id, String user) {
-        requireUser(user);
+        UserHeader.check(user);
         requireChangeable(id);
         rules.softDelete(id, user);
         loader.refresh();
@@ -78,10 +79,6 @@ public class RuleService {
                 "effectiveEndAt must be after effectiveStartAt");
         require(request.definition() != null, "definition is required");
         return PredicateParser.parse(request.definition());
-    }
-
-    private static void requireUser(String user) {
-        require(!user.isBlank() && user.length() <= 100, "X-User must have 1 to 100 characters");
     }
 
     private void requireChangeable(UUID id) {

@@ -90,8 +90,8 @@ class RuleServiceTest {
 
     @Test
     void userNameIsChecked() {
-        assertThatThrownBy(() -> service.create(VALID, " ")).isInstanceOf(InvalidRuleException.class);
-        assertThatThrownBy(() -> service.create(VALID, "x".repeat(101))).isInstanceOf(InvalidRuleException.class);
+        assertThatThrownBy(() -> service.create(VALID, " ")).hasMessageContaining("400");
+        assertThatThrownBy(() -> service.create(VALID, "x".repeat(101))).hasMessageContaining("400");
     }
 
     @Test

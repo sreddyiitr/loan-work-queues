@@ -58,9 +58,50 @@ public class WorkRepository {
     public void start(UUID assignmentId, UUID agentId, String user) {
         jdbc.sql("""
                 UPDATE queue_assignments
-                SET assignment_status = 'IN_PROGRESS', assigned_agent_id = ?, updated_by = ?, updated_at = now(),
+                SET assignment_status = 'IN_PROGRESS', assigned_agent_id = ?, updated_by = ?,
+                    started_at = clock_timestamp(), updated_at = now(),
                     version = version + 1
                 WHERE id = ?""").params(agentId, user, assignmentId).update();
+    }
+
+    public Optional<String> findApplicationId(UUID assignmentId) {
+        return jdbc.sql("SELECT application_id FROM queue_assignments WHERE id = ?")
+                .param(assignmentId).query(String.class).optional();
+    }
+
+    /** Locks the item if this agent still holds it. Call with the application lock held. */
+    public Optional<HeldItem> lockHeld(UUID assignmentId, UUID agentId) {
+        return jdbc.sql("""
+                SELECT qa.queue_id,
+                       app.facts_changed_at > COALESCE(qa.started_at, '-infinity') AS data_changed
+                FROM queue_assignments qa
+                JOIN applications app ON app.application_id = qa.application_id
+                WHERE qa.id = ? AND qa.assigned_agent_id = ? AND qa.assignment_status = 'IN_PROGRESS'
+                FOR UPDATE OF qa""").params(assignmentId, agentId)
+                .query((rs, rowNum) -> new HeldItem(
+                        rs.getObject("queue_id", UUID.class), rs.getBoolean("data_changed")))
+                .optional();
+    }
+
+    /** Keeps the agent on the row for history. */
+    public void complete(UUID assignmentId, String user) {
+        jdbc.sql("""
+                UPDATE queue_assignments
+                SET assignment_status = 'COMPLETED', completed_at = clock_timestamp(), updated_by = ?,
+                    updated_at = now(), version = version + 1
+                WHERE id = ?""").params(user, assignmentId).update();
+    }
+
+    /** Returns the item to READY. It keeps its waiting time if the queue is unchanged. */
+    public void release(UUID assignmentId, UUID queueId, UUID ruleId, String user) {
+        jdbc.sql("""
+                UPDATE queue_assignments
+                SET assignment_status = 'READY', last_released_by = assigned_agent_id, assigned_agent_id = NULL,
+                    started_at = NULL, matched_rule_id = ?,
+                    assigned_at = CASE WHEN queue_id = ? THEN assigned_at ELSE now() END,
+                    is_skill_relaxed = is_skill_relaxed AND queue_id = ?,
+                    queue_id = ?, updated_by = ?, updated_at = now(), version = version + 1
+                WHERE id = ?""").params(ruleId, queueId, queueId, queueId, user, assignmentId).update();
     }
 
     private static WorkItem map(ResultSet rs, int rowNum) throws SQLException {

@@ -18,6 +18,8 @@ import com.loanqueues.orchestrator.agents.AgentController;
 import com.loanqueues.orchestrator.agents.AgentRepository;
 import com.loanqueues.orchestrator.agents.WorkItem;
 import com.loanqueues.orchestrator.agents.WorkService;
+import com.loanqueues.orchestrator.queues.QueueController;
+import com.loanqueues.orchestrator.queues.QueueService;
 import com.loanqueues.orchestrator.rules.InvalidRuleException;
 import com.loanqueues.orchestrator.rules.RuleController;
 import com.loanqueues.orchestrator.rules.RuleService;
@@ -46,9 +48,10 @@ class WebLayerTest {
     private final ApplicationStartupSeeder seeder = mock();
     private final AgentRepository agents = mock();
     private final WorkService work = mock();
+    private final QueueService queues = mock();
     private final MockMvc mvc = MockMvcBuilders
             .standaloneSetup(new RuleController(rules), new SimulationController(simulation), new SeedController(seeder),
-                    new AgentController(agents, work))
+                    new AgentController(agents, work), new QueueController(queues))
             .setControllerAdvice(new ApiErrors())
             .addInterceptors(new RoleCheck())
             .build();
@@ -90,6 +93,34 @@ class WebLayerTest {
         when(rules.create(any(), any())).thenThrow(new InvalidRuleException("bad order"));
         mvc.perform(supervisor(post(RULES)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("bad order"));
+    }
+
+    @Test
+    void finishingWork() throws Exception {
+        String url = "/api/v1/agents/" + ID + "/work/" + ID;
+        mvc.perform(supervisor(post(url + "/complete"))).andExpect(status().isForbidden());
+        mvc.perform(post(url + "/complete").header("X-Role", "AGENT").header("X-User", "AG-1"))
+                .andExpect(status().isNoContent());
+        mvc.perform(post(url + "/release").header("X-Role", "AGENT").header("X-User", "AG-1"))
+                .andExpect(status().isNoContent());
+        mvc.perform(supervisor(post(url + "/release"))).andExpect(status().isNoContent());
+
+        verify(work).complete(ID, ID, "AG-1");
+        verify(work).release(ID, ID, "AG-1", false);
+        verify(work).release(ID, ID, "sam", true);
+    }
+
+    @Test
+    void queueEndpoints() throws Exception {
+        String url = "/api/v1/queues";
+        mvc.perform(get(url)).andExpect(status().isOk());
+        mvc.perform(get(url + "/" + ID)).andExpect(status().isOk());
+        mvc.perform(get(url + "/" + ID + "/eligible-agents")).andExpect(status().isOk());
+        mvc.perform(json(post(url))).andExpect(status().isForbidden());
+        mvc.perform(supervisor(post(url))).andExpect(status().isCreated());
+        mvc.perform(supervisor(put(url + "/" + ID))).andExpect(status().isOk());
+        mvc.perform(supervisor(delete(url + "/" + ID))).andExpect(status().isNoContent());
+        verify(queues).delete(ID, "sam");
     }
 
     @Test

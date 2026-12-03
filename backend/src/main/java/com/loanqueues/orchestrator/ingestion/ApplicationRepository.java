@@ -1,6 +1,7 @@
 package com.loanqueues.orchestrator.ingestion;
 
 import com.loanqueues.orchestrator.rules.ApplicationFacts;
+import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -16,6 +17,19 @@ public class ApplicationRepository {
     /** Waits for any other transaction handling this application; released at commit or rollback. */
     public void lock(String applicationId) {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))").param(applicationId).query(rs -> {});
+    }
+
+    public ApplicationFacts findFacts(String applicationId) {
+        return jdbc.sql("""
+                SELECT state, app_status, open_tasks, loan_amount, customer_country FROM applications
+                WHERE application_id = ?""").param(applicationId)
+                .query((rs, rowNum) -> new ApplicationFacts(
+                        rs.getString("state"),
+                        rs.getString("app_status"),
+                        List.of((String[]) rs.getArray("open_tasks").getArray()),
+                        rs.getBigDecimal("loan_amount"),
+                        rs.getString("customer_country")))
+                .single();
     }
 
     /** facts_changed_at moves only when routing data differs; the order of open tasks does not matter. */

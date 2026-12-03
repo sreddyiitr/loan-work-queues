@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -42,5 +43,21 @@ public class AgentController {
     public ResponseEntity<WorkItem> nextWork(@PathVariable UUID agentId, @RequestHeader("X-User") String user) {
         return work.next(agentId, user).map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @RequiresRole("AGENT")
+    @PostMapping("/{agentId}/work/{assignmentId}/complete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void complete(@PathVariable UUID agentId, @PathVariable UUID assignmentId,
+            @RequestHeader("X-User") String user) {
+        work.complete(agentId, assignmentId, user);
+    }
+
+    @RequiresRole({"AGENT", "SUPERVISOR"})
+    @PostMapping("/{agentId}/work/{assignmentId}/release")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void release(@PathVariable UUID agentId, @PathVariable UUID assignmentId,
+            @RequestHeader("X-User") String user, @RequestHeader("X-Role") String role) {
+        work.release(agentId, assignmentId, user, role.equals("SUPERVISOR"));
     }
 }
