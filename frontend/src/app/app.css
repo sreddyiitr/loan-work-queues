@@ -1,0 +1,28 @@
+/* Every class starts with qa- so that nothing here affects a host */
+.qa-app {
+  font-family: system-ui, sans-serif;
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 1rem;
+}
+.qa-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.qa-nav {
+  border-bottom: 1px solid #8a8a8a;
+  display: flex;
+  gap: 1.5rem;
+  padding-bottom: 0.5rem;
+}
+.qa-nav a[aria-current] {
+  font-weight: bold;
+}
+.qa-error {
+  background: #fdecea;
+  border-left: 4px solid #b3261e;
+  color: #7a1a14;
+  padding: 0.5rem;
+}
