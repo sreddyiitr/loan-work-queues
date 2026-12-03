@@ -1,0 +1,42 @@
+package com.loanqueues.orchestrator.routing;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class QueueRepository {
+
+    private static final String SELECT = """
+            SELECT id, name, required_skills,
+                   status = 'ACTIVE'
+                   AND (effective_start_at IS NULL OR effective_start_at <= now())
+                   AND (effective_end_at IS NULL OR effective_end_at > now()) AS available
+            FROM queues
+            """;
+
+    private final JdbcClient jdbc;
+
+    public QueueRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public WorkQueue get(UUID id) {
+        return jdbc.sql(SELECT + "WHERE id = ?").param(id).query(QueueRepository::map).single();
+    }
+
+    public WorkQueue getByName(String name) {
+        return jdbc.sql(SELECT + "WHERE name = ?").param(name).query(QueueRepository::map).single();
+    }
+
+    private static WorkQueue map(ResultSet rs, int rowNum) throws SQLException {
+        return new WorkQueue(
+                rs.getObject("id", UUID.class),
+                rs.getString("name"),
+                rs.getBoolean("available"),
+                Set.of((String[]) rs.getArray("required_skills").getArray()));
+    }
+}

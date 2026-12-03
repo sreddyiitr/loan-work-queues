@@ -1,4 +1,4 @@
-.PHONY: up down run test-unit test-functional verify-coverage
+.PHONY: up down run generate-data test-unit test-functional verify-coverage
 MVN = mvn -q -f backend/pom.xml
 
 up:
@@ -10,6 +10,12 @@ down:
 
 run:
 	$(MVN) spring-boot:run -Dspring-boot.run.profiles=local
+
+# Needs `make up`
+generate-data:
+	$(MVN) test -Dtest=TestDataTest -Dgenerate-data=true
+	@curl -sf -X POST http://localhost:8089/__admin/mappings/reset
+	@echo "mappings written and reloaded"
 
 test-unit:
 	$(MVN) test
