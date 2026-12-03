@@ -1,6 +1,6 @@
 # Spec 001: Routing and Ingestion
 
-Status: APPROVED 2026-12-02 | Constitution: 1.0.0
+Status: APPROVED 2026-12-02 (FR-11 and AC-4 amended the same day: geography check added; FR-19 amended: `updated_by` added) | Constitution: 1.0.0
 
 ## 1. Goal
 When an application ID arrives on SQS, fetch the application's current data and place it in exactly one correct queue, or close it if funded.
@@ -50,7 +50,7 @@ When an application ID arrives on SQS, fetch the application's current data and 
 - **FR-10** If a `READY` application now matches another queue, move it. If it matches the same queue, keep its original `assigned_at`.
 - **FR-11** An `IN_PROGRESS` application stays with its agent when its data changes, except:
   - `FUNDED`: complete the assignment.
-  - New target is the fraud or outbound-call queue and the agent lacks `FRAUD_INVESTIGATION` or `OUTBOUND_CALL` respectively: return it to `READY` in the new queue with no agent.
+  - New target is the fraud or outbound-call queue and the agent lacks `FRAUD_INVESTIGATION` or `OUTBOUND_CALL` respectively, or is outside the queue's allowed geographies: return it to `READY` in the new queue with no agent.
 - **FR-12** An application reopened after `FUNDED` gets a new assignment. The completed one is kept as history.
 
 ### Rules
@@ -62,7 +62,7 @@ When an application ID arrives on SQS, fetch the application's current data and 
 - **FR-18** `POST /api/v1/rules/simulate` accepts an `applicationId` or a custom payload, plus an optional unsaved rule. It returns the matched rule, target queue and evaluation trace, and writes nothing.
 
 ### Access
-- **FR-19** Rule changes, simulation and seeding require header `X-Role: SUPERVISOR`; otherwise 403. `X-User` fills `created_by`; event processing uses `system`.
+- **FR-19** Rule changes, simulation and seeding require header `X-Role: SUPERVISOR`; otherwise 403. `X-User` is required for rule changes. It fills `created_by` on creation and `updated_by` on every change, including deletion. Event processing uses `system`.
 - **FR-20** Header roles are not real security. The service must refuse to start outside the `local`, `dev` and `test` profiles until real authentication is specified.
 
 ### Test data
@@ -73,6 +73,7 @@ When an application ID arrives on SQS, fetch the application's current data and 
 ## 4. Data
 Flyway creates `queues`, `routing_rules`, `agents`, `applications` and `queue_assignments` with the columns in `my_spec.md` section 2, plus:
 - Partial unique index on `queue_assignments(application_id)` where status is not `COMPLETED`.
+- `routing_rules.updated_by`.
 - `routing_rules.is_protected`, and `queue_id` nullable for the `FUNDED` rule only.
 - `queue_type` gains `STANDARD`, for approved and clean-funding queues.
 - `created_at`, `updated_at` and `created_by` on every table.
@@ -96,7 +97,7 @@ The `agents` table is needed by FR-11. Its 25 seeded agents come in 002.
 
 - **AC-2** Seeding twice gives the same counts and unchanged `assigned_at` values.
 - **AC-3** A queued application that becomes `FUNDED` has its assignment completed, whether `READY` or `IN_PROGRESS`.
-- **AC-4** An `IN_PROGRESS` application that becomes `FRAUD_REVIEW` leaves an uncertified agent but stays with a certified one.
+- **AC-4** An `IN_PROGRESS` application that becomes `FRAUD_REVIEW` leaves an agent who lacks the skill or is outside the allowed geographies, and stays with an agent who meets both.
 - **AC-5** Two concurrent events for one application leave one active assignment.
 - **AC-6** An unknown application ID reaches the dead-letter queue and creates no assignment.
 - **AC-7** A rule change applies to the next event without a restart.

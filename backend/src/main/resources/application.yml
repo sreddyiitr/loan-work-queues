@@ -1,0 +1,28 @@
+# Defaults target the Docker Compose stack; credentials are local-only dummies.
+spring:
+  application:
+    name: queue-orchestrator-service
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://localhost:5433/queue
+    username: queue
+    password: queue
+    hikari:
+      maximum-pool-size: 20
+  cloud:
+    aws:
+      endpoint: http://localhost:4566
+      region:
+        static: us-east-1
+      credentials:
+        access-key: test
+        secret-key: test
+external-api:
+  base-url: http://localhost:8089
+ingestion:
+  queue: auto-loan-events-queue
+  dead-letter-queue: auto-loan-events-dlq
+  visibility-timeout-seconds: 30
+  max-receive-count: 3

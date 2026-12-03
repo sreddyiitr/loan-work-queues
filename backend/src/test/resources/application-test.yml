@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/queue_it
+ingestion:
+  queue: it-auto-loan-events-queue
+  dead-letter-queue: it-auto-loan-events-dlq
+  visibility-timeout-seconds: 2
